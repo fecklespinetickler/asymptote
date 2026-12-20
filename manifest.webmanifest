@@ -1,0 +1,15 @@
+{
+    "name":  "Asymptote",
+    "short_name":  "Asymptote",
+    "start_url":  "./",
+    "display":  "standalone",
+    "background_color":  "#111723",
+    "theme_color":  "#111723",
+    "icons":  [
+                  {
+                      "type":  "image/svg+xml",
+                      "sizes":  "any",
+                      "src":  "app/icon.svg?7835fa96ae"
+                  }
+              ]
+}

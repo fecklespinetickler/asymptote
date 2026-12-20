@@ -11,13 +11,13 @@ pub fn strip_code(l: &str) -> &str { if line_marks(l) > 0.0 { l[2..].trim_start(
 pub fn get(tpl: &str, seed: f64) -> Q { bank::make(bank::find(tpl).expect("question type"), seed as u32) }
 pub fn strings(j: &J) -> Vec<String> { j.arr().iter().map(|a| a.s().to_string()).collect() }
 
-fn placeholder(k: Kind) -> &'static str { match k { Kind::Num => "Type your answer", Kind::Expr => "Type an expression", Kind::Set => "All solutions, separated by commas", Kind::Pt => "In order, like (2, -3)", Kind::Vec => "Like 3i - 2j, or (3, -2)", Kind::Eqn => "Type an equation", Kind::Ineq => "Like x < 2 or x > 5", _ => "" } }
+fn placeholder(k: Kind) -> &'static str { match k { Kind::Num => "Type your answer", Kind::Expr => "Type an expression", Kind::Set => "All solutions, separated by commas", Kind::Pt => "In order, like (2, -3)", Kind::Mat => "Row by row, like 1, 2; 3, 4", Kind::Cx => "Like 3 + 2i", Kind::Vec => "Like 3i - 2j, or (3, -2)", Kind::Eqn => "Type an equation", Kind::Ineq => "Like x < 2 or x > 5", _ => "" } }
 /// A question to answer. `ans` is whatever has been typed so far.
 pub fn question(c: &Ch, tpl: &str, seed: f64, ans: &[String]) -> J {
     let q = get(tpl, seed); let many = q.parts.len() > 1; let (n, sec) = section_of(c, tpl);
     let parts: Vec<J> = q.parts.iter().enumerate().map(|(i, p)| {
         let v = ans.get(i).cloned().unwrap_or_default(); let kind = match p.a.kind { Kind::Mc => "mc", Kind::Written => "written", _ => "type" };
-        obj! { "let" => if many { LET[i] } else { "" }, "q" => rich(&p.q), "m" => p.m, "kind" => kind, "ak" => format!("{:?}", p.a.kind), "vs" => p.a.vars.clone(), "opts" => p.a.opts.iter().map(|o| rich(o)).collect::<Vec<_>>(), "pre" => if p.a.pre_tex().is_empty() { String::new() } else { mathml(p.a.pre_tex()) }, "unit" => p.a.unit.clone(), "hint" => placeholder(p.a.kind), "pv" => if kind == "type" { preview(p, &v) } else { String::new() }, "v" => v }
+        obj! { "let" => if many { LET[i] } else { "" }, "q" => rich(&p.q), "m" => p.m, "kind" => kind, "ak" => format!("{:?}", p.a.kind), "size" => if p.a.kind == Kind::Mat { format!("{}x{}", p.a.rows(), p.a.cols) } else { String::new() }, "vs" => p.a.vars.clone(), "opts" => p.a.opts.iter().map(|o| rich(o)).collect::<Vec<_>>(), "pre" => if p.a.pre_tex().is_empty() { String::new() } else { mathml(p.a.pre_tex()) }, "unit" => p.a.unit.clone(), "hint" => placeholder(p.a.kind), "pv" => if kind == "type" { preview(p, &v) } else { String::new() }, "v" => v }
     }).collect();
     obj! { "tpl" => tpl, "seed" => seed, "topic" => c.title(), "sec" => if n > 0 { format!("{}.{n} {sec}", c.n()) } else { String::new() }, "m" => q.marks(), "stem" => rich(&q.q), "parts" => parts }
 }

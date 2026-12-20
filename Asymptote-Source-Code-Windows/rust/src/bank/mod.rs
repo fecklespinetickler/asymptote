@@ -11,14 +11,12 @@ pub use crate::{cells, col, ms, traps, vals};
 pub use macros::t;
 pub use std::f64::consts::{FRAC_PI_2, PI};
 
-mod applied;
-mod extra;
-mod pure1;
-mod pure2;
-mod y1app;
-mod y1pure;
-mod y2app;
-mod y2pure;
+/// The modules for one edition, and every question type in them.
+macro_rules! banks { ($($m:ident),*) => { $(mod $m;)* pub fn all() -> impl Iterator<Item = &'static T> { [$($m::LIST),*].into_iter().flatten() } } }
+#[cfg(not(feature = "fm"))]
+banks!(pure1, pure2, extra, applied, y1pure, y1app, y2pure, y2app, more1, more2, more3);
+#[cfg(feature = "fm")]
+banks!(fm_core1, fm_core2, fm_pure, fm_stats, fm_mech, fm_dec);
 
 /// Gravity, as the exam paper tells you to take it.
 pub const G: f64 = 9.8;
@@ -68,7 +66,6 @@ macro_rules! traps { ($(($w:expr, $m:expr)),* $(,)?) => { vec![$(($crate::answer
 #[macro_export]
 macro_rules! cells { ($($x:expr),* $(,)?) => { vec![$({ let mut s = String::new(); $crate::maths::Put::put(&$x, &mut s); s }),*] } }
 
-pub fn all() -> impl Iterator<Item = &'static T> { [pure1::LIST, pure2::LIST, extra::LIST, applied::LIST, y1pure::LIST, y1app::LIST, y2pure::LIST, y2app::LIST].into_iter().flatten() }
 pub fn find(id: &str) -> Option<&'static T> { all().find(|t| t.0 == id) }
 
 /// Build a question from its template and seed. A generator may ask for new numbers.

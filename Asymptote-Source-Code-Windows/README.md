@@ -1,8 +1,11 @@
-# Asymptote
+# Asymptote and Cartesian
 
-Trainer for Pearson Edexcel A-level (9MA0) and AS (8MA0) Mathematics, for Windows 11. This is version 1.4.1, Turing. Run `dist\Asymptote.exe`, or make the setup wizard with `release.ps1`.
+Two trainers for Pearson Edexcel, for Windows 11 and the web. **Asymptote** covers A-level (9MA0) and AS (8MA0) Mathematics. **Cartesian** covers A-level (9FM0) and AS (8FM0) Further Mathematics. This is version 1.5.0, Hypatia. Run `dist\Asymptote.exe` or `dist\Cartesian.exe`, or make the setup wizards with `release.ps1`.
 
-- All 45 chapters of the four textbooks, with 250 sections, key facts, worked examples and practice for each section.
+Both come from this one source. Cartesian is the same program built with the `fm` feature, which swaps the course, the question bank and the walkthroughs. Below, "the app" means either one.
+
+- Asymptote has all 45 chapters of the four textbooks, with 250 sections. Cartesian has Core Pure 1 and 2 and all eight option modules, and students choose the options they study.
+- Each section has a walkthrough, key facts, a worked example and practice.
 - The window uses Microsoft's WebView2 runtime, which comes with Windows 11. Without it, the app opens in your default browser instead.
 - The Windows app's window can be as small as 740 by 600. The web version also fits phones and tablets: below 700 pixels the rail becomes a bar along the bottom, and the calculator, notepad and questions open as sheets.
 - It works without the internet. Only optional features use it: marking with Gemini, accounts and friends (below).
@@ -11,7 +14,7 @@ Trainer for Pearson Edexcel A-level (9MA0) and AS (8MA0) Mathematics, for Window
 
 ## Your progress
 
-Everything is in `%APPDATA%\Asymptote`:
+Everything is in `%APPDATA%\Asymptote`, or `%APPDATA%\Cartesian`. The two keep separate progress:
 
 | File | What |
 | --- | --- |
@@ -27,7 +30,9 @@ Each save has a number and a checksum. If the newest one is damaged, the app ope
 
 ## Web version
 
-`dist\Asymptote.html` is the same app in one file, with its music in the `music` folder beside it. Keep the two together. Without the folder, the page has no music. Open it in an up-to-date browser: Chrome, Edge, Firefox or Safari. It runs the same Rust code, compiled to WebAssembly.
+`dist\web\asymptote` and `dist\web\cartesian` are the same apps as web pages. Each is a folder: open `index.html`, and keep `app` and `music` beside it. Without `music`, the page is silent. Any up-to-date browser will do: Chrome, Edge, Firefox or Safari. They run the same Rust code, compiled to WebAssembly.
+
+- On a website, the page keeps a copy of itself in the browser (`sw.js`), so it opens quickly and without the internet after the first visit. Opened from a folder, it uses a packed copy of the engine instead, because browsers do not let such pages load one.
 
 - Progress is kept twice in that browser: in two alternating local slots, and in a database that also holds the daily backups. Clearing the browser's data deletes both, so save a file as well.
 - In Chrome and Edge, **Automatic file** keeps a file on the computer up to date after every change.
@@ -42,28 +47,29 @@ Explanations and proofs can be marked by Gemini against the app's own mark schem
 
 ## Friends
 
-Friends, quests, parties, boosts, encouragement and chat are in `rust\ui\friends.js`. The rules that decide who can see or change what are in `firestore.rules`, and need publishing in the Firebase console before any of it works. Each person turns friends on for themselves.
+Friends, quests, parties, boosts, encouragement and chat are in `rust\ui\js\friends.js`. The rules that decide who can see or change what are in `firestore.rules`, and need publishing in the Firebase console before any of it works. Each person turns friends on for themselves.
 
 - A friend sees a name, picture, XP level, rank, title, streak, number of levels beaten, this week's counts and whether someone is studying now. Never an email address, an answer or a mark.
 - People find each other by an eight-character code, never by name or email. A friendship starts as a request, and only the person asked can accept it.
 - Blocking deletes the chat and stops further requests. Reports, with the last few messages, go to the `reports` collection, which only the Firebase console can read. Whoever runs the project should look there now and then.
 - Messages are stored as plain text. Whoever runs the Firebase project could read them, and the Friends screen says so.
+- **Everyone** on the leaderboard (`leaders.js`) is a weekly list that people choose to join. It shows a nickname they type, their drawn picture, XP level, streak and XP for the week. The nickname is never taken from the profile, and uploaded photos are never sent. Each app has its own board. XP is counted on the student's device, so treat the board as a bit of fun.
 - News is fetched every two minutes, every half minute on the Friends screen, and every eight seconds in an open chat, to stay inside the free plan.
 
 ## Discord
 
-The Windows app can show "Asymptote" on a Discord profile. Create an application at discord.com/developers, named Asymptote, and put its Application ID in `discordId` in `accounts.js`. Until then the setting is hidden. It talks to the Discord program on the same computer through a named pipe, and sends only what kind of thing is being done, the chapter's name and the XP level. Discord does not let ordinary web pages do this, so the web version cannot.
+The Windows app can show "Asymptote" on a Discord profile. Create an application at discord.com/developers, named Asymptote, and put its Application ID in `discordId` in `rust\ui\js\accounts.js`. Until then the setting is hidden. It talks to the Discord program on the same computer through a named pipe, and sends only what kind of thing is being done, the chapter's name and the XP level. Discord does not let ordinary web pages do this, so the web version cannot.
 
 ## Accounts
 
-Accounts are kept in the Firebase project named in `rust\ui\accounts.js` (free plan, database in London). With `apiKey` and `project` empty, accounts are switched off and everybody is a guest. To connect a different project:
+Accounts are kept in the Firebase project named in `rust\ui\js\accounts.js` (free plan, database in London). Both apps use the same one, so one account opens both. With `apiKey` and `project` empty, accounts are switched off and everybody is a guest. To connect a different project:
 
 1. At console.firebase.google.com, create a project.
 2. **Authentication > Sign-in method**: turn on Email/Password, and Google if you want it.
 3. **Firestore Database**: create one in production mode, open **Rules**, paste in `firestore.rules` and publish.
 4. **Project settings > Your apps**: add a web app. Copy its `apiKey` and `projectId` into `accounts.js`. These two are not secret; the rules are what protect the saves.
 5. For Google sign-in on Windows: in the Google Cloud console for the same project, **APIs & Services > Credentials**, create an OAuth client of type **Desktop app**, and copy its ID into `accounts.js`. Copy its secret to the clipboard and run `.\google-secret.ps1`, which puts it in without showing it. `build-web.ps1` leaves both out of the web version.
-6. For Google sign-in on the web, the page must be on an https website, because Google does not allow it for a page opened from disk. In the same **Credentials** list, create an OAuth client of type **Web application**, add the page's exact address to **Authorised redirect URIs** (for a page called `index.html`, its folder with the final slash and no file name, for example `https://name.github.io/asymptote/`), and put the client's ID in `googleWebId`. Email sign-in works either way.
+6. For Google sign-in on the web, the page must be on an https website, because Google does not allow it for a page opened from disk. In the same **Credentials** list, create an OAuth client of type **Web application**, add the page's exact address to **Authorised redirect URIs** (for a page called `index.html`, its folder with the final slash and no file name, for example `https://name.github.io/asymptote/`), and put the client's ID in `googleWebId`. Email sign-in works either way. Each app's address needs adding.
 7. Build again.
 
 Once accounts are on, the web version asks everyone to sign in. The Windows app still lets people stay guests.
@@ -72,48 +78,52 @@ Once accounts are on, the web version asks everyone to sign in. The Windows app 
 
 `.\music.ps1` takes the sound out of the videos in `Videos\music` (or another folder, with `-From`) and puts it in `dist\music`. The videos are only read. Run it once, before the others. The recordings belong to their artists, so builds that contain them are for personal use.
 
-`.\build.ps1` compiles the Rust code and writes `dist\Asymptote.exe`. Add `-Test` to run every check first. It needs Rust for `x86_64-pc-windows-gnu`, and uses no outside libraries.
+`.\build.ps1` compiles the Rust code and writes `dist\Asymptote.exe`. Add `-Cartesian` for `dist\Cartesian.exe`, and `-Test` to run every check first. It needs Rust for `x86_64-pc-windows-gnu`, and uses no outside libraries.
 
-`.\build-web.ps1` writes `dist\Asymptote.html`. It also needs `rustup target add wasm32-unknown-unknown`.
+`.\build-web.ps1` writes `dist\web\asymptote`, or `dist\web\cartesian` with `-Cartesian`. Add `-Quick` when only the screens have changed. It also needs `rustup target add wasm32-unknown-unknown`.
 
 `.\font.ps1` draws the Asymptote Math typeface again from `src\font\glyphs.txt`. Run it only after changing that file.
 
 `.\source.ps1 -To <folder>` copies the source code on its own: no music, saves or finished programs, and with the Google client secret taken out.
 
-`.\release.ps1` packs both into `release\`, or the folder given with `-To`, with the setup wizard that `msi.ps1` makes. A Mac app cannot be built on Windows; on a Mac, use the web version.
+`.\release.ps1` packs an app into `release\`, or the folder given with `-To`, with the setup wizard that `msi.ps1` makes. Add `-Cartesian` for the other app. A Mac app cannot be built on Windows; on a Mac, use the web version.
 
 | Where | What |
 | --- | --- |
-| `rust\src\course.rs` | Books, chapters, sections, key facts, unlocks, rewards, Edexcel papers, specification references, grade boundaries (June 2026) |
-| `rust\src\bank\` | 296 question types with mark schemes |
+| `rust\src\edition.rs` | Which of the two apps is being built |
+| `rust\src\course.rs`, `course\` | Books, chapters, sections, key facts, unlocks, rewards, Edexcel papers, specification references, grade boundaries (June 2026) |
+| `rust\src\bank\` | 684 question types with mark schemes: 415 for Asymptote, and 269 for Cartesian in the files that start with `fm_` |
+| `rust\src\lessons.rs` | The walkthroughs |
+| `rust\src\arcade.rs` | The minigames |
 | `rust\src\expr.rs`, `answer.rs`, `mathml.rs` | Reading typed maths, marking answers, setting maths on screen |
 | `rust\src\quiz.rs`, `exam.rs`, `feedback.rs` | Baseline, practice, challenges and modes; mock papers and grades; exam feedback |
 | `rust\src\game.rs` | Combos, daily quests, ranks, achievements, backgrounds |
 | `rust\src\graph.rs` | The grapher: reading lines, drawing curves, regions, tables, sliders, best fit, points of interest |
-| `rust\src\calc.rs`, `dia.rs` | Calculator, distributions and diagrams |
-| `rust\src\cas.rs`, `solve.rs` | Exact algebra: differentiating, integrating and solving |
+| `rust\src\calc.rs`, `dia.rs` | Calculator, equations, tables, distributions and diagrams |
 | `rust\src\state.rs`, `api.rs` | Progress and unlocks, and the commands the screens use |
 | `rust\src\store.rs`, `server.rs` | The save format, and saving, backups and recovery |
 | `rust\src\ai.rs` | Marking with Gemini: what to ask, and what the reply is worth |
-| `rust\src\social.rs` | What friends see, boosts, shared quests and completed levels |
+| `rust\src\social.rs` | What friends see, boosts, shared quests, completed levels and past weeks |
 | `rust\src\rpc.rs` | Discord's status line |
 | `rust\src\win.rs` | The window: see-through backdrop, full screen, WebView2, encryption |
-| `rust\ui\app.js`, `style.css` | Screens: layout, colours, animation |
-| `rust\ui\board.js` | The maths board, and written answers with maths in them |
-| `rust\ui\graph.js`, `calc.js` | The grapher and the rest of the calculator |
-| `rust\ui\notes.js` | The notepad |
-| `rust\ui\motion.js` | Movement shared by every screen |
-| `rust\ui\scene.js` | Moving backgrounds and small page movements |
-| `rust\ui\music.js`, `sound.js` | The soundtrack and the sound effects |
-| `rust\ui\cloud.js`, `accounts.js` | Everything that uses the internet, and the account settings |
-| `rust\ui\friends.js` | Friends, parties and chat |
-| `rust\ui\me.js` | Profile pictures and greetings |
-| `rust\src\web.rs`, `rust\web\`, `rust\ui\web.js`, `web.css` | Only for the web version: starting the engine, saving in the browser |
+| `rust\ui\index.html` | The one list of styles and scripts, in the order they load |
+| `rust\ui\css\` | Styles, one file for each part of the app. `themes.css` has the colours and `small.css` the phone layout |
+| `rust\ui\js\core.js`, `edition.js` | What every screen uses, and the differences between the two apps |
+| `rust\ui\js\start.js`, `learn.js`, `course.js`, `practice.js`, `arcade.js`, `mocks.js`, `progress.js`, `settings.js`, `profile.js`, `log.js` | One file for each screen or pair of screens |
+| `rust\ui\js\questions.js`, `board.js` | Questions and their answer boxes, the maths board, and written answers with maths in them |
+| `rust\ui\js\graph.js`, `calc.js`, `notes.js`, `panels.js` | The grapher, the rest of the calculator, the notepad, and where the last two sit in the window |
+| `rust\ui\js\cursor.js` | The mouse pointer |
+| `rust\ui\js\motion.js`, `scene.js` | Movement shared by every screen, and the moving backgrounds |
+| `rust\ui\js\music.js`, `sound.js` | The soundtrack and the sound effects |
+| `rust\ui\js\cloud.js`, `accounts.js` | Everything that uses the internet, and the account settings |
+| `rust\ui\js\friends.js`, `leaders.js` | Friends, parties and chat, and the leaderboard |
+| `rust\ui\js\me.js` | Profile pictures and greetings |
+| `rust\src\web.rs`, `rust\web\`, `rust\ui\js\web.js` | Only for the web version: starting the engine, saving in the browser |
 | `rust\src\tests\` | Checks for all of the above |
 | `src\music\` | Takes the sound out of videos without re-encoding it |
 | `src\native\` | App icon, and Microsoft's WebView2 loader |
 | `src\font\` | The typeface: its shapes, and the program that turns them into a font |
-| `msi.ps1` | The setup wizard |
+| `msi.ps1` | The setup wizards. `-Trial` makes one to test beside a real installation |
 | `installer\` | The installer used before 1.3.0 |
 | `version-1\` | The earlier C# version, kept for reference |
 

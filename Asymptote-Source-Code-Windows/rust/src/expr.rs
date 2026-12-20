@@ -6,15 +6,15 @@ use std::f64::consts::{E, PI};
 pub type Res<T> = Result<T, String>;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum F { Sin, Cos, Tan, Sec, Cosec, Cot, Arcsin, Arccos, Arctan, Ln, Log, Exp, Sqrt, Cbrt, Abs, Floor }
+pub enum F { Sin, Cos, Tan, Sec, Cosec, Cot, Arcsin, Arccos, Arctan, Ln, Log, Exp, Sqrt, Cbrt, Abs, Floor, Sinh, Cosh, Tanh, Sech, Cosech, Coth, Arsinh, Arcosh, Artanh }
 use F::*;
-const FNS: [(F, &str); 16] = [(Sin, "sin"), (Cos, "cos"), (Tan, "tan"), (Sec, "sec"), (Cosec, "cosec"), (Cot, "cot"), (Arcsin, "arcsin"), (Arccos, "arccos"), (Arctan, "arctan"), (Ln, "ln"), (Log, "log"), (Exp, "exp"), (Sqrt, "sqrt"), (Cbrt, "cbrt"), (Abs, "abs"), (Floor, "floor")];
+const FNS: [(F, &str); 25] = [(Sinh, "sinh"), (Cosh, "cosh"), (Tanh, "tanh"), (Sech, "sech"), (Cosech, "cosech"), (Coth, "coth"), (Arsinh, "arsinh"), (Arcosh, "arcosh"), (Artanh, "artanh"),(Sin, "sin"), (Cos, "cos"), (Tan, "tan"), (Sec, "sec"), (Cosec, "cosec"), (Cot, "cot"), (Arcsin, "arcsin"), (Arccos, "arccos"), (Arctan, "arctan"), (Ln, "ln"), (Log, "log"), (Exp, "exp"), (Sqrt, "sqrt"), (Cbrt, "cbrt"), (Abs, "abs"), (Floor, "floor")];
 impl F {
     fn name(self) -> &'static str { FNS.iter().find(|f| f.0 == self).unwrap().1 }
     fn trig(self) -> bool { matches!(self, Sin | Cos | Tan | Sec | Cosec | Cot) }
     fn arc(self) -> bool { matches!(self, Arcsin | Arccos | Arctan) }
     pub fn at(self, x: f64) -> f64 {
-        match self { Sin => x.sin(), Cos => x.cos(), Tan => x.tan(), Sec => 1.0 / x.cos(), Cosec => 1.0 / x.sin(), Cot => 1.0 / x.tan(), Arcsin => x.asin(), Arccos => x.acos(), Arctan => x.atan(), Ln => x.ln(), Log => x.log10(), Exp => x.exp(), Sqrt => x.sqrt(), Cbrt => x.cbrt(), Abs => x.abs(), Floor => x.floor() }
+        match self { Sin => x.sin(), Cos => x.cos(), Tan => x.tan(), Sec => 1.0 / x.cos(), Cosec => 1.0 / x.sin(), Cot => 1.0 / x.tan(), Arcsin => x.asin(), Arccos => x.acos(), Arctan => x.atan(), Ln => x.ln(), Log => x.log10(), Exp => x.exp(), Sqrt => x.sqrt(), Cbrt => x.cbrt(), Abs => x.abs(), Floor => x.floor(), Sinh => x.sinh(), Cosh => x.cosh(), Tanh => x.tanh(), Sech => 1.0 / x.cosh(), Cosech => 1.0 / x.sinh(), Coth => 1.0 / x.tanh(), Arsinh => x.asinh(), Arcosh => x.acosh(), Artanh => x.atanh() }
     }
 }
 
@@ -30,7 +30,7 @@ fn bx(a: Ast) -> Box<Ast> { Box::new(a) }
 #[derive(Clone, Debug, PartialEq)]
 enum Tok { Num(f64, String), Id(String), Fn(F), Fn2(bool), Op(char) }
 
-const NAMES: [&str; 24] = ["arcsin", "arccos", "arctan", "cosec", "floor", "asin", "acos", "atan", "sqrt", "cbrt", "theta", "sin", "cos", "tan", "sec", "csc", "cot", "log", "exp", "abs", "nCr", "nPr", "ln", "pi"];
+const NAMES: [&str; 39] = ["arcsinh", "arccosh", "arctanh", "arsinh", "arcosh", "artanh", "cosech", "asinh", "acosh", "atanh", "sinh", "cosh", "tanh", "sech", "coth","arcsin", "arccos", "arctan", "cosec", "floor", "asin", "acos", "atan", "sqrt", "cbrt", "theta", "sin", "cos", "tan", "sec", "csc", "cot", "log", "exp", "abs", "nCr", "nPr", "ln", "pi"];
 
 fn tokens(src: &str) -> Res<Vec<Tok>> {
     let mut s = String::new();
@@ -50,14 +50,15 @@ fn tokens(src: &str) -> Res<Vec<Tok>> {
             if i < s.len() && s[i] == '.' { i += 1; while i < s.len() && s[i].is_ascii_digit() { i += 1; } }
             let n: String = s[st..i].iter().collect(); t.push(Tok::Num(n.parse().unwrap_or(f64::NAN), n)); continue;
         }
+        if ('\u{e000}'..='\u{e0ff}').contains(&c) { t.push(Tok::Id(c.to_string())); i += 1; continue; } // a part the calculator has already worked out
         if c == 'θ' { t.push(Tok::Id("theta".into())); i += 1; continue; }
         if c == 'π' { t.push(Tok::Id("pi".into())); i += 1; continue; }
         if c.is_ascii_alphabetic() {
-            let rest: String = s[i..s.len().min(i + 6)].iter().collect();
+            let rest: String = s[i..s.len().min(i + 7)].iter().collect();
             let nm = NAMES.iter().find(|n| rest.starts_with(**n) || (**n != "nCr" && **n != "nPr" && n.len() > 2 && c.is_ascii_uppercase() && rest.len() >= n.len() && rest[..n.len()].to_lowercase() == **n));
             match nm {
                 Some(n) => {
-                    let v = match *n { "csc" => "cosec", "asin" => "arcsin", "acos" => "arccos", "atan" => "arctan", x => x };
+                    let v = match *n { "csc" => "cosec", "asin" => "arcsin", "acos" => "arccos", "atan" => "arctan", "arcsinh" | "asinh" => "arsinh", "arccosh" | "acosh" => "arcosh", "arctanh" | "atanh" => "artanh", x => x };
                     t.push(match FNS.iter().find(|f| f.1 == v) { Some(f) => Tok::Fn(f.0), None if v == "nCr" => Tok::Fn2(true), None if v == "nPr" => Tok::Fn2(false), None => Tok::Id(v.into()) });
                     i += n.len();
                 }
@@ -105,7 +106,7 @@ impl P {
                 if f == Log && self.take('_') { let b = self.atom()?; return Ok(LogB(bx(b), bx(self.arg(false)?))); }
                 if self.take('^') {
                     let e = self.expo()?;
-                    if let Neg(x) = &e { if matches!(**x, N(v, _) if v == 1.0) { let inv = match f { Sin => Some(Arcsin), Cos => Some(Arccos), Tan => Some(Arctan), _ => None }; if let Some(g) = inv { return Ok(Fun(g, bx(self.arg(false)?))); } } }
+                    if let Neg(x) = &e { if matches!(**x, N(v, _) if v == 1.0) { let inv = match f { Sin => Some(Arcsin), Cos => Some(Arccos), Tan => Some(Arctan), Sinh => Some(Arsinh), Cosh => Some(Arcosh), Tanh => Some(Artanh), _ => None }; if let Some(g) = inv { return Ok(Fun(g, bx(self.arg(false)?))); } } }
                     return Ok(Pow(bx(Fun(f, bx(self.arg(false)?))), bx(e)));
                 }
                 Ok(Fun(f, bx(self.arg(f == Sqrt || f == Cbrt)?)))
@@ -184,6 +185,15 @@ pub fn tex(m: &Ast) -> String {
         Fun(f, x) => format!("\\{}{}", f.name(), arg(x)),
     }
 }
+/// Drop factors of 1 and powers of 1, which the question generators leave behind.
+pub fn tidy(m: &Ast) -> Ast {
+    let t = |a: &Ast| bx(tidy(a)); let one = |a: &Ast| matches!(a, N(v, _) if *v == 1.0);
+    match m {
+        Mul(a, b) => { let (a, b) = (t(a), t(b)); if one(&a) { *b } else if one(&b) { *a } else if matches!(&*a, Neg(x) if one(x)) { Neg(b) } else { Mul(a, b) } }
+        Div(a, b) if one(b) => tidy(a), Pow(a, b) if one(b) => tidy(a),
+        Neg(a) => Neg(t(a)), Fact(a) => Fact(t(a)), Add(a, b) => Add(t(a), t(b)), Sub(a, b) => Sub(t(a), t(b)), Div(a, b) => Div(t(a), t(b)), Pow(a, b) => Pow(t(a), t(b)), Fun(f, a) => Fun(f.clone(), t(a)), LogB(a, b) => LogB(t(a), t(b)), _ => m.clone(),
+    }
+}
 /// LaTeX for typed text; used for model answers, so the text must be valid.
 #[allow(non_snake_case)]
-pub fn texOf(s: impl AsRef<str>) -> String { match parse(s.as_ref()) { Ok(a) => tex(&a), Err(e) => panic!("{e}: {}", s.as_ref()) } }
+pub fn texOf(s: impl AsRef<str>) -> String { match parse(s.as_ref()) { Ok(a) => tex(&tidy(&a)), Err(e) => panic!("{e}: {}", s.as_ref()) } }

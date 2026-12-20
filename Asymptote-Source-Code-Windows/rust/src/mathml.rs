@@ -4,14 +4,14 @@ use crate::maths::esc;
 fn sym(k: &str) -> Option<&'static str> {
     Some(match k {
         "times" => "×", "cdot" => "⋅", "div" => "÷", "pm" => "±", "mp" => "∓", "le" | "leq" => "≤", "ge" | "geq" => "≥", "ne" | "neq" => "≠", "approx" => "≈", "equiv" => "≡", "sim" => "∼", "to" | "rightarrow" => "→", "implies" => "⟹", "Rightarrow" => "⇒", "iff" => "⇔",
-        "infty" => "∞", "in" => "∈", "notin" => "∉", "cap" => "∩", "cup" => "∪", "subset" => "⊂", "partial" => "∂", "ldots" | "dots" => "…", "cdots" => "⋯", "lt" => "<", "gt" => ">", "mid" => "|", "perp" => "⊥", "angle" => "∠", "degree" => "°", "colon" => ":", "therefore" => "∴", "propto" => "∝", "setminus" => "∖", "emptyset" => "∅", "prime" => "′", "mapsto" => "↦",
+        "infty" => "∞", "in" => "∈", "notin" => "∉", "cap" => "∩", "cup" => "∪", "subset" => "⊂", "partial" => "∂", "ldots" | "dots" => "…", "cdots" => "⋯", "lt" => "<", "gt" => ">", "mid" => "|", "perp" => "⊥", "angle" => "∠", "degree" => "°", "colon" => ":", "therefore" => "∴", "propto" => "∝", "setminus" => "∖", "emptyset" => "∅", "prime" => "′", "mapsto" => "↦", "circ" => "∘", "ast" => "∗", "oplus" => "⊕", "subseteq" => "⊆", "cong" => "≅", "wedge" => "∧",
         _ => return None,
     })
 }
 fn greek(k: &str) -> Option<&'static str> {
-    Some(match k { "alpha" => "α", "beta" => "β", "gamma" => "γ", "delta" => "δ", "epsilon" => "ε", "theta" => "θ", "lambda" => "λ", "mu" => "μ", "nu" => "ν", "pi" => "π", "rho" => "ρ", "sigma" => "σ", "tau" => "τ", "phi" => "φ", "chi" => "χ", "psi" => "ψ", "omega" => "ω", "Delta" => "Δ", "Sigma" => "Σ", "Phi" => "Φ", "Omega" => "Ω", _ => return None })
+    Some(match k { "alpha" => "α", "beta" => "β", "gamma" => "γ", "delta" => "δ", "epsilon" => "ε", "theta" => "θ", "lambda" => "λ", "mu" => "μ", "nu" => "ν", "pi" => "π", "rho" => "ρ", "sigma" => "σ", "tau" => "τ", "phi" => "φ", "chi" => "χ", "psi" => "ψ", "omega" => "ω", "Delta" => "Δ", "Sigma" => "Σ", "Phi" => "Φ", "Omega" => "Ω", "Pi" => "Π", "Gamma" => "Γ", "Lambda" => "Λ", "eta" => "η", "xi" => "ξ", "kappa" => "κ", _ => return None })
 }
-const OPS: [&str; 16] = ["sin", "cos", "tan", "sec", "cosec", "cot", "arcsin", "arccos", "arctan", "ln", "log", "lim", "max", "min", "exp", "floor"];
+const OPS: &[&str] = & ["sinh", "cosh", "tanh", "sech", "cosech", "coth", "arsinh", "arcosh", "artanh", "arg", "Re", "Im", "det", "gcd", "Var", "Cov","sin", "cos", "tan", "sec", "cosec", "cot", "arcsin", "arccos", "arctan", "ln", "log", "lim", "max", "min", "exp", "floor"];
 const SP: &str = "<mspace width=\"0.17em\"></mspace>";
 
 struct M { s: Vec<char>, i: usize, display: bool }
@@ -82,10 +82,12 @@ impl M {
                 "frac" | "dfrac" | "tfrac" => { let (a, b) = (self.group()?, self.group()?); format!("<mfrac{}>{a}{b}</mfrac>", if k == "dfrac" { " displaystyle=\"true\"" } else { "" }) }
                 "binom" => { let (a, b) = (self.group()?, self.group()?); format!("<mrow><mo>(</mo><mfrac linethickness=\"0\">{a}{b}</mfrac><mo>)</mo></mrow>") }
                 "sqrt" => { self.ws(); if self.at(0) == '[' { self.i += 1; let n = M::row(self.seq(']')?); self.i += 1; format!("<mroot>{}{n}</mroot>", self.group()?) } else { format!("<msqrt>{}</msqrt>", self.group()?) } }
+                "operatorname" => format!("<mrow data-fn=\"1\"><mi>{}</mi><mspace data-sp=\"1\" width=\"0.17em\"></mspace></mrow>", esc(&self.raw())),
+                "pmod" => format!("<mrow><mspace width=\"0.5em\"></mspace><mo stretchy=\"false\">(</mo><mtext>mod\u{a0}</mtext>{}<mo stretchy=\"false\">)</mo></mrow>", self.group()?),
                 "text" | "mathrm" => format!("<mtext>{}</mtext>", esc(&self.raw()).replace(' ', "\u{a0}")),
                 "mathbf" | "vec" => format!("<mi class=\"vb\" mathvariant=\"normal\">{}</mi>", esc(&self.raw())),
                 "mathbb" => { let g = self.raw(); format!("<mi mathvariant=\"normal\">{}</mi>", match g.as_str() { "R" => "ℝ", "Z" => "ℤ", "N" => "ℕ", "Q" => "ℚ", x => x }) }
-                "overline" | "bar" => over(self.group()?, "‾", true), "overrightarrow" => over(self.group()?, "→", true), "dot" => over(self.group()?, ".", false), "ddot" => over(self.group()?, "..", false),
+                "overline" | "bar" => over(self.group()?, "‾", true), "overrightarrow" => over(self.group()?, "→", true), "hat" => over(self.group()?, "^", false), "dot" => over(self.group()?, ".", false), "ddot" => over(self.group()?, "..", false),
                 "left" => { let a = self.delim(); let r = self.seq('\0')?; self.i += 6; let b = self.delim(); let d = |x: String, f: &str| if x.is_empty() { x } else { format!("<mo stretchy=\"true\" form=\"{f}\">{x}</mo>") }; format!("<mrow>{}{}{}</mrow>", d(a, "prefix"), r.concat(), d(b, "postfix")) }
                 "begin" => { let e = self.raw(); let t = self.table(&e)?; match e.as_str() { "pmatrix" => format!("<mrow><mo stretchy=\"true\">(</mo>{t}<mo stretchy=\"true\">)</mo></mrow>"), "cases" => format!("<mrow><mo stretchy=\"true\">{{</mo>{t}</mrow>"), _ => t } }
                 "int" => "<mo data-int=\"1\">∫</mo>".into(), "sum" => "<mo data-big=\"1\">∑</mo>".into(), "lim" => "<mo data-big=\"1\">lim</mo>".into(),

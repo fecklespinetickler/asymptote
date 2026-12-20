@@ -15,14 +15,16 @@ macro_rules! vals { ($($x:expr),* $(,)?) => { vec![$($crate::answer::Val::from($
 pub fn vals_of<T: Clone + Into<Val>>(a: &[T]) -> Vec<Val> { a.iter().cloned().map(Into::into).collect() }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind { Num, Expr, Set, Pt, Vec, Eqn, Ineq, Mc, Written }
+pub enum Kind { Num, Expr, Set, Pt, Vec, Eqn, Ineq, Mc, Written, /** rows split by ; */ Mat, /** complex numbers, in any order */ Cx }
 
 #[derive(Clone, Debug)]
 pub struct Ans {
     pub kind: Kind, vals: Vec<Val>, text: String, pub opts: Vec<String>, pub right: usize, pub vars: Vec<String>,
-    sf: Option<f64>, dp: Option<f64>, tol: Option<f64>, pub unit: String, pre: Option<String>, shown: String, lo: f64, hi: f64, c: bool,
+    sf: Option<f64>, dp: Option<f64>, tol: Option<f64>, pub unit: String, pre: Option<String>, shown: String, lo: f64, hi: f64, c: bool, pub cols: usize, pub fam: Vec<String>,
 }
-fn new(kind: Kind) -> Ans { Ans { kind, vals: vec![], text: String::new(), opts: vec![], right: 0, vars: vec![], sf: None, dp: None, tol: None, unit: String::new(), pre: None, shown: String::new(), lo: 0.3, hi: 2.3, c: false } }
+impl Ans { /// How many rows a matrix has.
+    pub fn rows(&self) -> usize { self.vals.len() / self.cols.max(1) } }
+fn new(kind: Kind) -> Ans { Ans { kind, vals: vec![], text: String::new(), opts: vec![], right: 0, vars: vec![], sf: None, dp: None, tol: None, unit: String::new(), pre: None, shown: String::new(), lo: 0.3, hi: 2.3, c: false, cols: 1, fam: vec![] } }
 pub fn num(v: impl Into<Val>) -> Ans { let mut a = new(Kind::Num); a.vals = vec![v.into()]; a }
 /// Expression in x (or other letters) compared numerically.
 pub fn expr(s: impl Into<String>) -> Ans { let mut a = new(Kind::Expr); a.text = s.into(); a.vars = vec!["x".into()]; a }
@@ -30,6 +32,10 @@ pub fn expr(s: impl Into<String>) -> Ans { let mut a = new(Kind::Expr); a.text =
 pub fn set(v: Vec<Val>) -> Ans { let mut a = new(Kind::Set); a.vals = v; a }
 /// Ordered values such as coordinates.
 pub fn pt(v: Vec<Val>) -> Ans { let mut a = new(Kind::Pt); a.vals = v; a }
+/// A matrix, given row by row.
+pub fn mat(cols: usize, v: Vec<Val>) -> Ans { let mut a = new(Kind::Mat); a.vals = v; a.cols = cols; a }
+/// One or more complex numbers, as typed text such as "3-2i" or "2e^(i*pi/3)".
+pub fn cx(v: Vec<String>) -> Ans { let mut a = new(Kind::Cx); a.vals = v.into_iter().map(Val::S).collect(); a }
 pub fn vec_(v: &[f64]) -> Ans { let mut a = new(Kind::Vec); a.vals = vals_of(v); a }
 /// Equation of a line or curve in x and y, in any equivalent form.
 pub fn eqn(s: impl Into<String>) -> Ans { let mut a = new(Kind::Eqn); a.text = s.into(); a }
@@ -47,10 +53,12 @@ impl Ans {
     pub fn vars(mut self, v: &[&str]) -> Ans { self.vars = v.iter().map(|x| x.to_string()).collect(); self } pub fn lo(mut self, x: f64) -> Ans { self.lo = x; self } pub fn hi(mut self, x: f64) -> Ans { self.hi = x; self }
     pub fn tidy(&mut self, shown: impl Fn(&str) -> String, text: impl Fn(&str) -> String) { if !self.shown.is_empty() { self.shown = shown(&self.shown); } for o in &mut self.opts { *o = text(o); } }
     pub fn plus_c(mut self) -> Ans { self.c = true; self }
+    /// A general solution: any answer covering the same family is right, whatever its constants are called.
+    pub fn family(mut self, k: &[&str]) -> Ans { self.fam = k.iter().map(|x| x.to_string()).collect(); self }
     fn item(&self, v: &Val) -> Ans { let mut a = num(v.clone()); a.sf = self.sf; a.dp = self.dp; a.tol = self.tol; a }
     fn exact(&self) -> bool { self.sf.is_none() && self.dp.is_none() && self.tol.is_none() }
     pub fn pre_tex(&self) -> &str { match self.kind { Kind::Set | Kind::Pt => "", _ => self.pre.as_deref().unwrap_or("") } }
-    fn unit_tex(&self) -> String { if self.unit.is_empty() { String::new() } else { format!("\\text{{ {}}}", self.unit) } }
+    fn unit_tex(&self) -> String { if self.unit.is_empty() { String::new() } else { format!("\\text{{ {}}}", self.unit.replace("^-1", "⁻¹").replace("^-2", "⁻²").replace("^-3", "⁻³").replace("^2", "²").replace("^3", "³")) } }
     /// The answer as LaTeX.
     pub fn tex(&self) -> String {
         let pre = self.pre.clone().unwrap_or_default();
@@ -60,6 +68,8 @@ impl Ans {
             Kind::Set => { let p = match self.pre.as_deref() { None | Some("") => "x=", Some(p) => p }; p.to_string() + &self.vals.iter().map(|v| self.item(v).tex()).collect::<Vec<_>>().join(",\\; ") + &self.unit_tex() }
             Kind::Pt => format!("{pre}\\left({}\\right)", self.vals.iter().map(|v| self.item(v).tex()).collect::<Vec<_>>().join(",\\; ")),
             Kind::Vec => pre + &ijk(&self.vals.iter().map(|v| if self.tol.is_some() { round(v.get(), 2.0) } else { v.get() }).collect::<Vec<_>>()) + &self.unit_tex(),
+            Kind::Mat => format!("{pre}\\begin{{pmatrix}}{}\\end{{pmatrix}}", self.vals.chunks(self.cols).map(|r| r.iter().map(|v| self.item(v).tex()).collect::<Vec<_>>().join("&")).collect::<Vec<_>>().join("\\\\")),
+            Kind::Cx => pre + &if !self.shown.is_empty() { self.shown.clone() } else { self.vals.iter().map(|v| if let Val::S(s) = v { texOf(s) } else { String::new() }).collect::<Vec<_>>().join(",\\; ") },
             Kind::Eqn => { let (l, r) = self.text.split_once('=').unwrap(); texOf(l) + "=" + &texOf(r) }
             Kind::Ineq => ineq_tex(&self.text).unwrap_or_default(),
             Kind::Mc => format!("\\text{{Option {}}}", b"ABCDE"[self.right] as char),
@@ -73,6 +83,7 @@ impl Ans {
             Kind::Expr => self.text.clone() + if self.c { "+c" } else { "" },
             Kind::Set => self.vals.iter().map(|v| self.item(v).canon()).collect::<Vec<_>>().join(", "), Kind::Pt => format!("({})", self.vals.iter().map(|v| self.item(v).canon()).collect::<Vec<_>>().join(", ")),
             Kind::Vec => format!("({})", self.vals.iter().map(|v| js(v.get())).collect::<Vec<_>>().join(", ")),
+            Kind::Mat => self.vals.chunks(self.cols).map(|r| r.iter().map(|v| self.item(v).canon()).collect::<Vec<_>>().join(", ")).collect::<Vec<_>>().join("; "), Kind::Cx => self.vals.iter().map(|v| if let Val::S(s) = v { s.clone() } else { String::new() }).collect::<Vec<_>>().join(", "),
             Kind::Eqn | Kind::Ineq => self.text.clone(), Kind::Mc => self.right.to_string(), Kind::Written => String::new(),
         }
     }
@@ -98,7 +109,7 @@ fn strip_lhs(s: &str) -> String {
 /// A function of something, such as f(x), g'(2), f⁻¹(x) or E(X), but not sin(x).
 fn applied(l: &str) -> bool {
     let Some((n, rest)) = l.split_once('(') else { return false }; let n = n.trim().replace("^-1", "").replace("^(-1)", "").replace("⁻¹", "").replace(['\'', '′'], "");
-    !n.is_empty() && n.len() < 4 && n.chars().all(|c| c.is_ascii_alphabetic()) && !["ln", "sin", "cos", "tan", "sec", "cot", "log", "exp", "abs"].contains(&n.as_str()) && rest.find(')') == Some(rest.len() - 1)
+    !n.is_empty() && n.len() < 4 && n.chars().all(|c| c.is_ascii_alphabetic()) && !["ln", "sin", "cos", "tan", "sec", "cot", "log", "exp", "abs", "sinh", "cosh", "tanh", "sech", "coth"].contains(&n.as_str()) && rest.find(')') == Some(rest.len() - 1)
 }
 /// Start of the name just before the equals sign at `e`, such as the x in "x = 1x = 2", if there is one.
 fn name_at(c: &[char], e: usize) -> Option<usize> {
@@ -192,8 +203,57 @@ fn mark_expr(a: &Ans, s: &str, traps: &Traps) -> Res<Mark> {
     let s = words(s.trim().trim_end_matches(['.', ';', ',']), &["constant", "const"], "c"); let mut o = vec![s.clone()]; let body = strip_lhs(&s); if body.contains('=') && body.split('=').all(|x| !x.trim().is_empty()) { o.extend(body.split('=').map(|x| x.trim().to_string())); }
     if a.vars.iter().all(|v| v.chars().all(|c| c.is_lowercase())) { for t in o.clone() { if t.contains(|c: char| c.is_ascii_uppercase()) { o.push(t.to_lowercase()); } } } best(o.iter().map(|s| expr_once(a, s, traps)))
 }
+/// Does a general solution cover the same functions as the expected one? Both are sampled at eight points:
+/// every choice of the typed constants must be reachable, and changing them must reach everything.
+fn family(a: &Ans, s: &str) -> Res<Mark> {
+    let (u, rf) = (parse(&strip_lhs(s))?, parse(&a.text)?); let ks: Vec<String> = vars(&u).into_iter().filter(|v| !a.vars.contains(v)).collect(); let n = a.fam.len(); let mut r = Rng::new(5); let xs: Vec<f64> = (0..8).map(|_| a.lo + (a.hi - a.lo) * r.next()).collect();
+    if ks.len() > n { return Ok(bad("syntax", format!("Use {} as the variable, with {n} arbitrary constant{}.", a.vars.join(", "), if n > 1 { "s" } else { "" }))); }
+    let at = |f: &Ast, names: &[String], k: &[f64]| -> Vec<f64> { xs.iter().map(|x| { let mut e = Env::of(&[(&a.vars[0], *x)]); for (c, v) in names.iter().zip(k) { e.set(c, *v); } ev(f, &e) }).collect() };
+    let less = |p: &[f64], q: &[f64]| -> Vec<f64> { p.iter().zip(q).map(|(x, y)| x - y).collect() }; let f0 = at(&rf, &a.fam, &vec![0.0; n]); let mut base: Vec<Vec<f64>> = vec![];
+    let off = |mut v: Vec<f64>, base: &[Vec<f64>]| { for b in base { let d = dot(&v, b); for (x, y) in v.iter_mut().zip(b) { *x -= d * y; } } v };
+    for i in 0..n { let mut k = vec![0.0; n]; k[i] = 1.0; let v = off(less(&at(&rf, &a.fam, &k), &f0), &base); let l = hyp(&v); base.push(v.iter().map(|x| x / l).collect()); }
+    let own: Vec<Vec<f64>> = (0..n + 3).map(|_| { let k: Vec<f64> = ks.iter().map(|_| 0.4 + 1.7 * r.next()).collect(); at(&u, &ks, &k) }).collect(); if own.iter().flatten().any(|x| !x.is_finite()) { return Ok(bad("method", "Not the expected general solution.")); }
+    let inside = |v: Vec<f64>| { let l = hyp(&v); hyp(&off(v, &base)) <= 1e-6 * (1.0 + l) }; let mut span: Vec<Vec<f64>> = vec![]; for o in &own[1..] { let v = off(less(o, &own[0]), &span); let l = hyp(&v); if l > 1e-6 * (1.0 + hyp(o)) { span.push(v.iter().map(|x| x / l).collect()); } }
+    if own.iter().all(|o| inside(less(o, &f0))) { return Ok(if span.len() == n { good() } else { part(0.5, "constant", format!("Correct as far as it goes, but the general solution needs {n} arbitrary constant{}.", if n > 1 { "s" } else { "" })) }); }
+    if span.len() == n && own[1..].iter().all(|o| inside(less(o, &own[0]))) { return Ok(part(0.5, "incomplete", "The complementary function is right, but the particular integral is not.")); } Ok(bad("method", "Not the expected general solution."))
+}
+// ---------------------------------------------------------------- matrices and complex numbers
+/// The entries of a typed matrix: "1, 2; 3, 4", "[[1,2],[3,4]]", one row on each line, or a multiple such as "1/5(1, 2; 3, 4)".
+fn cells_in(s: &str) -> Res<Vec<Vec<f64>>> {
+    let t = s.trim(); let t = t.rsplit_once('=').map_or(t, |p| p.1).trim(); let t: String = t.replace(['\n', '\r'], ";"); let mut k = 1.0; let mut t = t.trim().to_string();
+    if let Some(a) = t.find(['(', '[']) { let (head, body) = t.split_at(a); let open = |b: &str| { let mut d = 0; b.char_indices().find_map(|(i, c)| { if "([".contains(c) { d += 1; } if ")]".contains(c) { d -= 1; if d == 0 { return Some(i); } } None }) == Some(b.len() - 1) };
+        if !head.contains([',', ';']) && body.contains([',', ';']) && open(body) { let h = head.trim().trim_end_matches('*'); if !h.is_empty() { k = if h == "-" { -1.0 } else { read_num(h)?.0 }; } t = body[1..body.len() - 1].into(); } }
+    let t: String = t.replace(' ', " ").replace("],[", ";").replace("], [", ";").replace("),(", ";").replace("), (", ";"); let t = if t.contains(';') && !t.contains("](") { let o = t.matches(['[', '(']).count(); let c = t.matches([']', ')']).count(); if o == c && o < 2 { t.trim_matches(['[', ']']).to_string() } else { t } } else { t };
+    t.split(';').map(str::trim).filter(|r| !r.is_empty()).map(|r| split_list(r.trim_matches(['[', ']'])).iter().map(|c| read_num(c).map(|x| k * x.0)).collect()).collect()
+}
+fn mark_mat(a: &Ans, s: &str) -> Res<Mark> {
+    let (c, r) = (a.cols, a.vals.len() / a.cols); let mut g = cells_in(s)?; if g.len() == 1 && g[0].len() == r * c { g = g[0].chunks(c).map(|x| x.to_vec()).collect(); } let want: Vec<f64> = a.vals.iter().map(|v| v.get()).collect(); let tol = a.tol.unwrap_or(1e-6);
+    let turned = |g: &[Vec<f64>]| r == c && g.len() == r && (0..r).all(|i| (0..c).all(|j| near(g[i][j], want[j * c + i], tol))); if g.len() != r || g.iter().any(|x| x.len() != c) { return Ok(bad("syntax", format!("Enter {r} row{} of {c}, with a semicolon between rows.", if r > 1 { "s" } else { "" }))); }
+    let f: Vec<f64> = g.iter().flatten().copied().collect(); let h = f.iter().zip(&want).filter(|(x, y)| near(**x, **y, tol)).count(); if h == want.len() { return Ok(good()); } if turned(&g) { return Ok(bad("concept", "Rows and columns are swapped: this is the transpose.")); }
+    if f.iter().zip(&want).all(|(x, y)| near(*x, -*y, tol)) { return Ok(bad("sign", "Every sign is reversed.")); } Ok(if h * 2 >= want.len() { part(0.5 * h as f64 / want.len() as f64, "arithmetic", format!("{h} of {} entries correct.", want.len())) } else { bad("method", "Not the expected matrix.") })
+}
+type C2 = (f64, f64);
+fn cmul(a: C2, b: C2) -> C2 { (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0) }
+/// The value of an expression in which i is the square root of -1.
+pub fn cval(m: &Ast) -> C2 {
+    match m {
+        Ast::V(v) if v == "i" || v == "j" => (0.0, 1.0), Ast::Neg(a) => { let a = cval(a); (-a.0, -a.1) } Ast::Add(a, b) => { let (a, b) = (cval(a), cval(b)); (a.0 + b.0, a.1 + b.1) } Ast::Sub(a, b) => { let (a, b) = (cval(a), cval(b)); (a.0 - b.0, a.1 - b.1) } Ast::Mul(a, b) => cmul(cval(a), cval(b)),
+        Ast::Div(a, b) => { let (a, b) = (cval(a), cval(b)); let d = b.0 * b.0 + b.1 * b.1; let t = cmul(a, (b.0, -b.1)); (t.0 / d, t.1 / d) }
+        Ast::Pow(a, b) => { let (a, b) = (cval(a), cval(b)); if b.1 == 0.0 && is_int(b.0) && b.0.abs() < 60.0 { let mut o = (1.0, 0.0); for _ in 0..b.0.abs() as i32 { o = cmul(o, a); } if b.0 < 0.0 { let d = o.0 * o.0 + o.1 * o.1; o = (o.0 / d, -o.1 / d); } return o; } if a.1 == 0.0 && b.1 == 0.0 && a.0 >= 0.0 { return (rpow(a.0, b.0), 0.0); } let (l, t) = (a.0.hypot(a.1).ln(), a.1.atan2(a.0)); let z = cmul((l, t), b); (z.0.exp() * z.1.cos(), z.0.exp() * z.1.sin()) }
+        Ast::Fun(F::Exp, a) => { let z = cval(a); (z.0.exp() * z.1.cos(), z.0.exp() * z.1.sin()) } Ast::Fun(F::Sqrt, a) => { let z = cval(a); if z.1 == 0.0 && z.0 < 0.0 { (0.0, (-z.0).sqrt()) } else if z.1 == 0.0 { (z.0.sqrt(), 0.0) } else { (f64::NAN, 0.0) } }
+        Ast::Fun(f, a) => { let z = cval(a); if z.1 != 0.0 { (f64::NAN, 0.0) } else { (f.at(z.0), 0.0) } } m => (ev(m, &Env::default()), 0.0),
+    }
+}
+fn mark_cx(a: &Ans, s: &str) -> Res<Mark> {
+    let mut want: Vec<C2> = a.vals.iter().map(|v| if let Val::S(s) = v { parse(s).map(|m| cval(&m)).unwrap_or((f64::NAN, 0.0)) } else { (v.get(), 0.0) }).collect(); let n = want.len(); let tol = a.tol.unwrap_or(1e-6); let (mut hit, mut extra, mut conj) = (0, 0, false);
+    let all = want.clone(); for p in separate(&s.replace("cis", "cis")).split(',').map(str::trim).filter(|p| !p.is_empty()) { let p = strip_lhs(p); let q = p.trim_start_matches(['{', '(']); let p = if q.len() < p.len() && p.matches('(').count() > p.matches(')').count() { q.to_string() } else if p.matches(')').count() > p.matches('(').count() { p.trim_end_matches(')').to_string() } else { p.trim_matches(['{', '}']).to_string() };
+        let two = match pm(&p) { Some((l, r)) => vec![format!("{l}+({r})").trim_start_matches('+').to_string(), format!("{l}-({r})")], None => vec![p] };
+        for q in two { let m = parse(&q)?; if let Some(v) = vars(&m).iter().find(|v| *v != "i" && *v != "j") { return Err(format!("Use i for the imaginary unit, not {v}")); } let z = cval(&m); let same = |w: &C2| near(z.0, w.0, tol) && near(z.1, w.1, tol); if let Some(k) = want.iter().position(same) { want.remove(k); hit += 1; } else if !all.iter().any(same) { extra += 1; conj |= n == 1 && near(z.0, all[0].0, tol) && near(z.1, -all[0].1, tol); } } }
+    if hit == n && extra == 0 { return Ok(good()); } if hit == n { return Ok(part(0.5, "extra", "You have every answer, but also one that is not valid.")); } if hit > 0 { return Ok(part(hit as f64 / n as f64 * 0.5, "incomplete", format!("You found {hit} of the {n}."))); }
+    Ok(if conj { bad("sign", "This is the conjugate: check the sign of the imaginary part.") } else { bad("method", "Not the expected value.") })
+}
 fn expr_once(a: &Ans, s: &str, traps: &Traps) -> Res<Mark> {
-    let ast = parse(&strip_lhs(s))?; let rf = parse(&a.text)?; let used = vars(&ast);
+    if !a.fam.is_empty() { return family(a, s); } let ast = parse(&strip_lhs(s))?; let rf = parse(&a.text)?; let used = vars(&ast);
     let cn = ["c", "C", "k", "K"].iter().find(|c| used.contains(**c) && !a.vars.iter().any(|v| v == *c)).map(|c| c.to_string());
     for u in &used { if !a.vars.contains(u) && !(a.c && Some(u) == cn.as_ref()) { return Ok(bad("syntax", format!("Use {} as the variable{}.", a.vars.join(", "), if a.vars.len() > 1 { "s" } else { "" }))); } }
     let mut r = Rng::new(7); let pts: Vec<Env> = (0..24).map(|_| { let mut e = Env::default(); for v in &a.vars { e.set(v, a.lo + (a.hi - a.lo) * r.next()); } e }).collect();
@@ -300,7 +360,7 @@ pub fn mark_for(a: &Ans, input: &str, traps: &Traps, ask: &str) -> Mark {
     let r = match a.kind {
         Kind::Mc => Ok(if s == a.right.to_string() { good() } else { bad("concept", "That option is not correct.") }),
         Kind::Written => Ok(bad("self", "Check this one against the mark scheme.")),
-        Kind::Num => mark_num(a, s, traps), Kind::Expr => mark_expr(a, s, traps), Kind::Set => mark_set(a, s), Kind::Eqn => mark_eqn(a, s), Kind::Ineq => mark_ineq(a, s), Kind::Vec => mark_tuple(a, s, &[]),
+        Kind::Num => mark_num(a, s, traps), Kind::Expr => mark_expr(a, s, traps), Kind::Set => mark_set(a, s), Kind::Eqn => mark_eqn(a, s), Kind::Ineq => mark_ineq(a, s), Kind::Vec => mark_tuple(a, s, &[]), Kind::Mat => mark_mat(a, s), Kind::Cx => mark_cx(a, s),
         Kind::Pt => mark_tuple(a, s, &names_in(ask, a.vals.len())).map(|r| { if !r.ok { for (w, msg) in traps { if let Val::S(w) = w { let p = pt(split_list(w.trim_start_matches('(').strip_suffix(')').unwrap_or(w)).into_iter().map(Val::S).collect()); if mark_tuple(&p, s, &[]).map_or(false, |m| m.ok) { return Mark { tag: "misconception".into(), msg: msg.clone(), ..r }; } } } } r }),
     };
     r.unwrap_or_else(|e| bad("syntax", e + "."))
@@ -316,6 +376,7 @@ pub fn preview(a: &Ans, s: &str) -> Res<String> {
     let side = |x: &str| if x.trim().is_empty() { Ok(String::new()) } else { parse(x).map(|a| tex(&a)) };
     match a.kind {
         Kind::Eqn => Ok(s.split('=').map(side).collect::<Res<Vec<_>>>()?.join("=")), Kind::Ineq => ineq_tex(s),
+        Kind::Mat => { let t = s.rsplit_once('=').map_or(s, |p| p.1).replace('\n', ";"); let (h, b) = match t.find(['(', '[']) { Some(i) if t.trim().ends_with([')', ']']) && t[i..].contains([',', ';']) && !t[..i].contains([',', ';']) => (t[..i].trim().to_string(), t.trim()[i + 1..t.trim().len() - 1].to_string()), _ => (String::new(), t) }; let rows = b.replace("],[", ";").split(';').map(|r| Ok(split_list(r.trim_matches(['[', ']'])).iter().map(|c| side(c)).collect::<Res<Vec<_>>>()?.join("&"))).collect::<Res<Vec<_>>>()?; Ok(format!("{}\\begin{{pmatrix}}{}\\end{{pmatrix}}", side(h.trim_end_matches('*')).unwrap_or(h), rows.join("\\\\"))) }
         Kind::Pt if items(s).iter().all(|x| !x.0.is_empty()) => Ok(split_list(unwrap(&separate(s))).iter().map(|p| Ok(p.split('=').map(side).collect::<Res<Vec<_>>>()?.join("="))).collect::<Res<Vec<_>>>()?.join(",\\; ")),
         _ => { let t = separate(s); Ok(split_list(unwrap(&t)).iter().map(|p| { let q = strip_lhs(p); Ok(q.replace("+/-", "±").split('±').map(side).collect::<Res<Vec<_>>>()?.join("\\pm ")) }).collect::<Res<Vec<_>>>()?.join(",\\; ")) }
     }
@@ -324,7 +385,7 @@ pub fn preview(a: &Ans, s: &str) -> Res<String> {
 pub fn working_tex(line: &str) -> Option<String> {
     let mut t = line.trim(); let mut o = String::new();
     while let Some((w, rest)) = t.split_once(' ') { let k = w.trim_end_matches([',', ':']).to_lowercase(); if rest.trim().is_empty() || !["so", "hence", "therefore", "thus", "then", "when", "if", "at", "let", "since", "and", "but", "or", "as", "now", "also", "using", "because", "where"].contains(&k.as_str()) { break; } o.push_str(&format!("\\text{{{w} }}")); t = rest.trim_start(); }
-    let wordy = |s: &str| s.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w.len() > 3 && !["sqrt", "cosec", "arcsin", "arccos", "arctan", "theta"].contains(&w.to_lowercase().as_str())); let maths = |s: &str| s.contains(|c: char| "=<>+-*/^()≤≥".contains(c) || c.is_ascii_digit()); if !maths(t) { return None; }
+    let wordy = |s: &str| s.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w.len() > 3 && !["sqrt", "cosec", "arcsin", "arccos", "arctan", "theta", "sinh", "cosh", "tanh", "sech", "coth", "cosech", "arsinh", "arcosh", "artanh"].contains(&w.to_lowercase().as_str())); let maths = |s: &str| s.contains(|c: char| "=<>+-*/^()≤≥".contains(c) || c.is_ascii_digit()); if !maths(t) { return None; }
     let t = t.replace("=>", "⇒").replace("<=", "≤").replace(">=", "≥"); let mut read = false;
     for (i, p) in t.split('⇒').enumerate() { if i > 0 { o.push_str("\\Rightarrow "); } for (j, q) in p.split('=').enumerate() {
         if j > 0 { o.push('='); } if wordy(q) { if maths(q) { return None; } o.push_str(&format!("\\text{{{}}}", q.trim())); continue; } // a name, as in "gradient = 2"

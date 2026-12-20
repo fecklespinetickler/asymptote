@@ -34,8 +34,8 @@ pub struct App { pub s: J, pub quiz: Option<Quiz>, /** chapter challenge in prog
 /// The kind of save this version writes. Gauss is 4, and starts everyone afresh: see store::begin.
 pub const VERSION: f64 = 4.0;
 /// What is kept when everything else is erased: how the app looks and sounds.
-pub const PREFS: [&str; 12] = ["look", "material", "sound", "vol", "bgk", "move", "music", "mvol", "board", "ai", "course", "discord"];
-pub fn fresh() -> J { obj! { "v" => VERSION, "name" => "", "course" => "A2", "look" => "system", "material" => "acrylic", "bg" => "curves", "bgk" => 60.0, "bgf" => "2sin(x + t) + cos(2x - t)", "move" => "full", "music" => true, "mvol" => 50.0, "ai" => true, "discord" => true, "soc" => J::Obj(vec![]), "full" => J::Obj(vec![]), "board" => true, "stat" => J::Obj(vec![]), "ach" => J::Obj(vec![]), "day" => J::Obj(vec![]), "theme" => "paper", "title" => "", "extra" => false, "sound" => true, "vol" => 70.0, "xp" => 0.0, "days" => J::Obj(vec![]), "ch" => J::Obj(vec![]), "types" => J::Obj(vec![]), "base" => J::Null, "errs" => J::Arr(vec![]), "tags" => J::Obj(vec![]), "exams" => J::Arr(vec![]), "best" => J::Obj(vec![]) } }
+pub const PREFS: [&str; 15] = ["look", "material", "sound", "vol", "bgk", "move", "music", "mvol", "board", "ai", "course", "mods", "cursor", "panels", "discord"];
+pub fn fresh() -> J { obj! { "v" => VERSION, "name" => "", "course" => "A2", "look" => "system", "material" => "acrylic", "bg" => "curves", "bgk" => 60.0, "bgf" => "2sin(x + t) + cos(2x - t)", "move" => "full", "music" => true, "mvol" => 50.0, "ai" => true, "discord" => true, "soc" => J::Obj(vec![]), "full" => J::Obj(vec![]), "board" => true, "stat" => J::Obj(vec![]), "ach" => J::Obj(vec![]), "day" => J::Obj(vec![]), "theme" => THEMES[0].0, "mods" => J::Arr(options().iter().filter(|b| b.id.ends_with('1')).take(2).map(|b| J::from(b.id)).collect()), "title" => "", "extra" => false, "sound" => true, "vol" => 70.0, "xp" => 0.0, "days" => J::Obj(vec![]), "ch" => J::Obj(vec![]), "types" => J::Obj(vec![]), "base" => J::Null, "errs" => J::Arr(vec![]), "tags" => J::Obj(vec![]), "exams" => J::Arr(vec![]), "best" => J::Obj(vec![]) } }
 
 /// Bring a save from the first version (35 units) to the textbook's chapters.
 pub fn migrate(mut s: J) -> J {
@@ -61,11 +61,12 @@ pub fn migrate(mut s: J) -> J {
     if s.get("v").n() < 4.0 { s.remove("track"); s.set("v", 4.0); } // the soundtrack is now the only music
     s.entry("exams").arr_mut().retain(|x| x.get("qs").arr().iter().all(|q| bank::find(q.get("tpl").s()).is_some()));
     s.entry("errs").arr_mut().retain(|e| bank::find(e.get("tpl").s()).is_some());
-    if !THEMES.iter().any(|t| t.0 == s.get("theme").s()) { s.set("theme", "paper"); }
+    if !THEMES.iter().any(|t| t.0 == s.get("theme").s()) { s.set("theme", THEMES[0].0); }
     s
 }
 impl J { /** A member that exists, without creating it. */ pub fn entry_opt(&mut self, k: &str) -> Option<&mut J> { if self.get(k).is_null() { None } else { Some(self.entry(k)) } } }
 
+pub fn words(x: &J) -> Vec<String> { x.arr().iter().map(|v| v.s().to_string()).collect() }
 /// Stars for a share of 1: one from 40%, two from 70% and three from 90%.
 pub fn star_of(m: f64) -> f64 { if m >= 0.9 { 3.0 } else if m >= 0.7 { 2.0 } else if m >= 0.4 { 1.0 } else { 0.0 } }
 pub fn xp_level(xp: f64) -> f64 { ((-1.0 + (1.0 + 8.0 * xp / 150.0).sqrt()) / 2.0).floor() + 1.0 }
@@ -74,7 +75,7 @@ pub fn level_at(l: f64) -> f64 { 150.0 * (l - 1.0) * l / 2.0 }
 impl App {
     pub fn new(saved: J) -> App {
         let old = saved.get("v").num().map_or(false, |v| v < 3.0); let first = saved.get("full").is_null(); let mut a = App { s: migrate(saved), quiz: None, chal: J::Null, toasts: vec![], dirty: false, rev: 0.0 };
-        if first { a.finish_levels(true); a.dirty = false; } if old { let n = a.prizes(true); a.dirty = true; if n > 0 { a.toasts.push(obj! { "kind" => "ach", "msg" => format!("{} already earned", plural(n as f64, "achievement")), "sub" => "For what you had done before this version" }); } } a
+        a.crown(); if first { a.finish_levels(true); a.dirty = false; } if old { let n = a.prizes(true); a.dirty = true; if n > 0 { a.toasts.push(obj! { "kind" => "ach", "msg" => format!("{} already earned", plural(n as f64, "achievement")), "sub" => "For what you had done before this version" }); } } a
     }
     /// Swap in another save, such as a backup. It becomes the newest one.
     pub fn replace(&mut self, x: crate::store::Save) { let (rev, t) = (self.rev.max(x.rev), std::mem::take(&mut self.toasts)); *self = App::new(x.s); self.rev = rev; self.toasts.extend(t); self.dirty = true; }
@@ -82,7 +83,9 @@ impl App {
     pub fn toast(&mut self, msg: impl Into<String>, kind: &str) { let m: String = msg.into(); self.toasts.push(obj! { "msg" => m, "kind" => kind }); }
     pub fn save(&mut self) { self.dirty = true; }
     pub fn course(&self) -> &str { self.s.get("course").s() }
-    pub fn scope(&self) -> Vec<&'static Ch> { let a2 = self.course() == "A2"; CHAPTERS.iter().filter(|c| a2 || c.yr() == "AS").collect() }
+    /// The option modules being studied, in the order of the course.
+    pub fn mods(&self) -> Vec<String> { words(self.s.get("mods")) }
+    pub fn scope(&self) -> Vec<&'static Ch> { let a2 = self.course() == "A2"; let m = self.mods(); CHAPTERS.iter().filter(|c| (a2 || c.yr() == "AS") && taken(c, &m)).collect() }
     pub fn rec(&self, id: &str) -> &J { self.s.get("ch").get(id) }
     pub fn rec_mut(&mut self, id: &str) -> &mut J { self.s.entry("ch").entry(id) }
     pub fn mastery(&self, id: &str) -> Option<f64> { self.rec(id).get("m").num() }
@@ -120,7 +123,7 @@ impl App {
     /// What every screen shows around its content.
     pub fn shell(&self) -> J {
         let xp = self.s.get("xp").n(); let l = xp_level(xp); let (lo, hi) = (level_at(l), level_at(l + 1.0)); let live = self.s.get("exams").arr().iter().find(|x| ["live", "marking"].contains(&x.get("state").s()));
-        obj! { "course" => self.s.get("course").clone(), "look" => self.s.get("look").clone(), "material" => self.s.get("material").clone(), "theme" => self.s.get("theme").clone(), "title" => self.s.get("title").clone(), "extra" => self.s.get("extra").b(), "sound" => matches!(self.s.get("sound"), J::Null) || self.s.get("sound").b(), "vol" => self.s.get("vol").num().unwrap_or(60.0), "bg" => self.s.get("bg").clone(), "bgk" => self.s.get("bgk").n(), "bgf" => self.s.get("bgf").clone(), "move" => self.s.get("move").clone(), "music" => self.s.get("music").b(), "mvol" => self.s.get("mvol").n(), "ai" => self.s.get("ai").b(), "name" => self.s.get("name").clone(), "pfp" => self.s.get("pfp").clone(), "skipped" => self.s.get("base").get("skipped").b(), "board" => self.s.get("board").b(), "discord" => self.s.get("discord").b(), "soc" => obj! { "on" => self.s.get("soc").get("on").b(), "mute" => self.s.get("soc").get("mute").b(), "code" => self.s.get("soc").get("code").s(), "party" => self.s.get("soc").get("party").s(), "read" => self.s.get("soc").get("read").clone() }, "boost" => self.boosted(), "combo" => self.stat("combo"), "rank" => crate::game::rank(l).2, "sym" => crate::game::rank(l).1, "unsaved" => self.dirty, "rev" => self.rev, "level" => l, "xp" => xp - lo, "of" => hi - lo, "streak" => self.streak(), "ready" => self.s.get("base").get("done").b(), "live" => live.map(|x| obj! { "id" => x.get("id").clone(), "title" => x.get("title").clone(), "state" => x.get("state").clone() }) }
+        obj! { "course" => self.s.get("course").clone(), "look" => self.s.get("look").clone(), "material" => self.s.get("material").clone(), "theme" => self.s.get("theme").clone(), "title" => self.s.get("title").clone(), "extra" => self.s.get("extra").b(), "sound" => matches!(self.s.get("sound"), J::Null) || self.s.get("sound").b(), "vol" => self.s.get("vol").num().unwrap_or(60.0), "bg" => self.s.get("bg").clone(), "bgk" => self.s.get("bgk").n(), "bgf" => self.s.get("bgf").clone(), "move" => self.s.get("move").clone(), "music" => self.s.get("music").b(), "mvol" => self.s.get("mvol").n(), "ai" => self.s.get("ai").b(), "name" => self.s.get("name").clone(), "pfp" => self.s.get("pfp").clone(), "skipped" => self.s.get("base").get("skipped").b(), "board" => self.s.get("board").b(), "discord" => self.s.get("discord").b(), "cursor" => self.s.get("cursor").clone(), "panels" => self.s.get("panels").clone(), "mods" => self.s.get("mods").clone(), "soc" => obj! { "on" => self.s.get("soc").get("on").b(), "mute" => self.s.get("soc").get("mute").b(), "all" => self.s.get("soc").get("all").b(), "nick" => self.s.get("soc").get("nick").s(), "code" => self.s.get("soc").get("code").s(), "party" => self.s.get("soc").get("party").s(), "read" => self.s.get("soc").get("read").clone() }, "boost" => self.boosted(), "combo" => self.stat("combo"), "rank" => crate::game::rank(l).2, "sym" => crate::game::rank(l).1, "unsaved" => self.dirty, "rev" => self.rev, "level" => l, "xp" => xp - lo, "of" => hi - lo, "streak" => self.streak(), "ready" => self.s.get("base").get("done").b(), "live" => live.map(|x| obj! { "id" => x.get("id").clone(), "title" => x.get("title").clone(), "state" => x.get("state").clone() }) }
     }
 }
 /// Question types in a chapter, or in one of its sections (numbered from 1).

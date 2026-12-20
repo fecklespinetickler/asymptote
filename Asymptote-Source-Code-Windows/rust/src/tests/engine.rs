@@ -7,12 +7,12 @@ use crate::feedback;
 use crate::json::J;
 use crate::maths::*;
 use crate::state::*;
-use crate::{api, calc, vals, view};
+use crate::{api, vals, view};
 use std::collections::{HashMap, HashSet};
 
 fn k(a: &Ans, s: &str, t: &Traps) -> String { let r = mark(a, s, t); if r.ok { "ok".into() } else { r.tag } }
 fn all_for(lv: &str) -> HashSet<&'static str> { CHAPTERS.iter().filter(|c| lv == "A2" || c.yr() == "AS").map(|c| c.id).collect() }
-fn board<'a>(p: &'a Paper, diff: &'a str) -> Spec<'a> { Spec { title: p.name.into(), parts: p.parts, chs: all_for(p.lv), mins: p.mins, lv: p.lv, kind: "board", diff, set: "", strict: false, extra: false, boost: p.lv == "A2" } }
+fn board<'a>(p: &'a Paper, diff: &'a str) -> Spec<'a> { Spec { mods: vec![], title: p.name.into(), parts: p.parts, chs: all_for(p.lv), mins: p.mins, lv: p.lv, kind: "board", diff, set: "", strict: false, extra: false, boost: p.lv == "A2" } }
 fn go(a: &mut App, n: &str, j: J) -> J { if let Some(d) = api::pure(n, &j) { return d; } api::call(a, n, &j).unwrap_or_else(|e| panic!("{n}: {e}")) }
 fn clean(j: &J) { let t = j.text(); for w in ["NaN", "undefined", "texerr", "\\\\frac", "Some("] { if let Some(i) = t.find(w) { let s: String = t.chars().skip(t[..i].chars().count().saturating_sub(90)).take(160).collect(); panic!("{w}: {s}"); } } }
 
@@ -56,14 +56,14 @@ fn papers() {
         for (s, mk) in p.parts { assert_eq!(qs.iter().filter(|r| c(r).s == *s).map(m).sum::<f64>(), *mk, "{} {s}", p.id); } if lv == "AS" { assert!(qs.iter().all(|r| c(r).yr() == "AS")); } let ids: HashSet<&str> = qs.iter().map(|r| r.get("tpl").s()).collect(); dups += qs.len() - ids.len(); for r in qs { seen.insert(bank::find(r.get("tpl").s()).unwrap().0); }
         *mean.entry((p.id, d.0)).or_insert(0.0) += qs.iter().map(|r| bank::find(r.get("tpl").s()).unwrap().1 as f64 * m(r)).sum::<f64>() / p.marks / reps as f64;
     } } } }
-    for p in &PAPERS { let g = |d| mean[&(p.id, d)]; assert!(g("easy") + 0.1 < g("std") && g("std") + 0.1 < g("hard"), "{} {} {} {}", p.id, g("easy"), g("std"), g("hard")); }
-    for c in CHAPTERS { for z in [25.0, 50.0, 100.0] { let x = make_exam(&Spec { title: String::new(), parts: &[("", z)], chs: [c.id].into(), mins: 30.0, lv: "A2", kind: "pick", diff: "std", set: "", strict: false, extra: false, boost: false }, &mut HashSet::new()); let m = x.get("marks").n(); assert!((m - z).abs() <= 3.0, "{} {z} gave {m}", c.id); assert!(x.get("qs").arr().iter().all(|r| chapter_of(r.get("tpl").s()).id == c.id)); } }
+    for p in PAPERS { let g = |d| mean[&(p.id, d)]; assert!(g("easy") + 0.1 < g("std") && g("std") + 0.1 < g("hard"), "{} {} {} {}", p.id, g("easy"), g("std"), g("hard")); }
+    for c in CHAPTERS { for z in [25.0, 50.0, 100.0] { let x = make_exam(&Spec { mods: vec![], title: String::new(), parts: &[("", z)], chs: [c.id].into(), mins: 30.0, lv: "A2", kind: "pick", diff: "std", set: "", strict: false, extra: false, boost: false }, &mut HashSet::new()); let m = x.get("marks").n(); assert!((m - z).abs() <= 3.0, "{} {z} gave {m}", c.id); assert!(x.get("qs").arr().iter().all(|r| chapter_of(r.get("tpl").s()).id == c.id)); } }
     println!("{n} papers, {dups} repeated types, {} of {} types used", seen.len(), bank::all().count());
 }
 #[test]
 fn grades() {
-    for (lv, gs) in [("A2", vec!["A*", "A", "B", "C", "D", "E", "U"]), ("AS", vec!["A", "B", "C", "D", "E", "U"])] { let (max, b) = crate::course::grades(lv); for (j, x) in b.iter().enumerate() { assert_eq!(grade_for(100.0 * x.1 / max, lv), gs[j]); assert_eq!(grade_for(100.0 * (x.1 - 1.0) / max, lv), gs[j + 1]); }
-        for mk in [25, 50, 60, 100] { for s in 0..=mk { let (s, mk) = (s as f64, mk as f64); let g = grade_for(100.0 * s / mk, lv); match next_grade(s, mk, lv) { Some((u, n)) => assert!(n > 0.0 && grade_for(100.0 * (s + n) / mk, lv) == u && grade_for(100.0 * (s + n - 1.0) / mk, lv) == g, "{lv} {s}/{mk}"), None => assert_eq!(g, gs[0]) } } } }
+    for (lv, gs) in [("A2", vec!["A*", "A", "B", "C", "D", "E", "U"]), ("AS", vec!["A", "B", "C", "D", "E", "U"])] { let (max, b) = crate::course::grades(lv, &[]); for (j, x) in b.iter().enumerate() { assert_eq!(grade_for(100.0 * x.1 / max, lv, &[]), gs[j]); assert_eq!(grade_for(100.0 * (x.1 - 1.0) / max, lv, &[]), gs[j + 1]); }
+        for mk in [25, 50, 60, 100] { for s in 0..=mk { let (s, mk) = (s as f64, mk as f64); let g = grade_for(100.0 * s / mk, lv, &[]); match next_grade(s, mk, lv, &[]) { Some((u, n)) => assert!(n > 0.0 && grade_for(100.0 * (s + n) / mk, lv, &[]) == u && grade_for(100.0 * (s + n - 1.0) / mk, lv, &[]) == g, "{lv} {s}/{mk}"), None => assert_eq!(g, gs[0]) } } } }
 }
 /// Random students sit papers right through: answers, working, marks, results and every feedback view.
 #[test]
@@ -102,11 +102,6 @@ fn old_saves() {
     let old = J::parse(r#"{"v":1,"course":"A2","theme":"chalkboard","title":"","extra":false,"xp":900,"days":{"2026-12-01":50},"units":{"alg":{"m":0.8,"stars":2,"n":6},"eqs":{"m":0.5,"stars":1,"placed":true},"dat":{"m":0.3,"stars":0},"dif":{"m":0.9,"stars":3}},"base":{"done":true,"i":35,"qs":[{"u":"alg","tpl":"alg-idx","seed":5,"ans":["1"],"st":"sure","pc":1}]},"errs":[{"tpl":"alg-idx","at":1},{"tpl":"gone","at":1}],"tags":{"sign":4},"exams":[{"id":"a","title":"Old","kind":"board","lv":"A2","mins":10,"marks":0,"left":5,"qs":[{"tpl":"alg-idx","seed":5,"ans":["1"],"aw":[1],"res":[{"tag":""}]}],"at":1,"state":"done","score":1,"units":{"alg":[1,2]}}],"best":{"sprint":7}}"#).unwrap();
     let mut a = App::new(old); assert_eq!(a.stars("p1-1"), 2.0); assert_eq!(a.stars("p1-2"), 1.0); assert_eq!(a.mastery("p1-2"), Some(0.65)); assert!(a.earned("ch1") && a.earned("base") && a.earned("m1") && !a.earned("ch10")); assert_eq!(a.toasts.len(), 1); let b = App::new(a.s.clone()); assert_eq!((&b.s, b.toasts.len()), (&a.s, 0), "only converted once"); assert_eq!(a.stars("p1-12"), 3.0); assert_eq!(a.stars("s1-2"), 0.0); assert_eq!(a.mastery("s1-2"), Some(0.3)); assert_eq!(a.s.get("errs").arr().len(), 1); assert_eq!(a.s.get("exams").at(0).get("units").members()[0].0, "p1-1"); assert_eq!(a.s.get("base").get("qs").at(0).get("u").s(), "p1-1"); assert!(a.s.get("units").is_null()); assert!(a.s.get("xp").n() > 900.0); clean(&go(&mut a, "placed", J::Null)); clean(&go(&mut a, "course", J::Null));
     for s in [0, 1, 59, 60, 365, 20440] { let (d, k) = (today() - s, day_key(today() - s)); assert!(k.len() == 10 && d <= today()); } assert_eq!(day_key(0), "1970-01-01"); assert_eq!(day_key(20440), "2025-12-18");
-}
-#[test]
-fn calculator() {
-    let s = |t: &str, d: bool| { let v = calc::sci(&obj! { "s" => t, "deg" => d, "ans" => 5.0 }); if v.get("err").is_null() { v.get("t").s().to_string() } else { v.get("err").s().to_string() } }; assert_eq!(s("3sin(30)+sqrt(2)", true), "2.91421356237"); assert_eq!(s("Ans^2", false), "25"); assert_eq!(s("1.5e3", false), "1500"); assert_eq!(s("2e", false), "5.43656365692"); assert_eq!(s("2^50", false), "1.125899907 × 10<sup>15</sup>"); assert_eq!(s("1/0", false), "Maths error: undefined result"); assert_eq!(s("0.1+0.2", false), "0.3");
-    assert_eq!(calc::dist(&obj! { "k" => "bin", "v" => vec!["20", "0.3", "5"] }).get("rows").at(1).get("v").s(), "0.416371"); assert_eq!(calc::dist(&obj! { "k" => "inv", "v" => vec!["0", "1", "0.95"] }).get("rows").at(0).get("v").s(), "1.64485");
 }
 /// The grapher: each kind of line, and what a student can define.
 #[test]

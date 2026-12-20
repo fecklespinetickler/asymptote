@@ -14,8 +14,8 @@ pub fn seed_for(t: &T) -> u32 { let m = info(t.0).m; for _ in 0..200 { let s = n
 
 /// Pick question types whose marks add up to exactly `marks`. Each is used once unless the topic is
 /// too small. Difficulty only changes which questions are likely to be chosen, never the total.
-pub fn pick_exact(chs: &HashSet<&str>, marks: usize, used: &HashSet<&str>, boost: bool, diff: &str, r: &mut Rng) -> Vec<&'static T> {
-    let pool: Vec<&'static T> = bank::all().filter(|t| chs.contains(chapter_of(t.0).id)).collect(); if pool.is_empty() { return vec![]; }
+pub fn pick_exact(chs: &HashSet<&str>, marks: usize, used: &HashSet<&str>, boost: bool, diff: &str, lv: &str, r: &mut Rng) -> Vec<&'static T> {
+    let pool: Vec<&'static T> = bank::all().filter(|t| chs.contains(chapter_of(t.0).id) && !(lv == "AS" && later(t.0))).collect(); if pool.is_empty() { return vec![]; }
     let home = |t: &T| chapter_of(t.0); let m = |t: &T| info(t.0).m as usize; let mut cnt: HashMap<&str, f64> = HashMap::new(); for t in &pool { *cnt.entry(home(t).id).or_insert(0.0) += 1.0; }
     let cap: usize = pool.iter().map(|t| m(t)).sum(); let mut copies: Vec<(&'static T, f64)> = pool.iter().map(|t| (*t, 0.0)).collect(); let mut c = 1; while (cap * c) as f64 <= marks as f64 * 1.5 + 12.0 { copies.extend(pool.iter().map(|t| (*t, c as f64))); c += 1; }
     let per = ((marks as f64 / 6.0 / cnt.len() as f64).ceil() as usize + 1).max(2); let lw = level(diff).3; let mut best: Option<(usize, Vec<&'static T>)> = None;
@@ -32,23 +32,23 @@ pub fn pick_exact(chs: &HashSet<&str>, marks: usize, used: &HashSet<&str>, boost
     for d in 0..=marks { for s in [marks + d, marks - d] { if s > 0 { if let Some(Some(v)) = dp.get(s) { return v.clone(); } } } } vec![]
 }
 
-pub struct Spec<'a> { pub title: String, pub parts: &'a [(&'a str, f64)], pub chs: HashSet<&'a str>, pub mins: f64, pub lv: &'a str, pub kind: &'a str, pub diff: &'a str, pub set: &'a str, pub strict: bool, pub extra: bool, pub boost: bool }
+pub struct Spec<'a> { pub mods: Vec<String>, pub title: String, pub parts: &'a [(&'a str, f64)], pub chs: HashSet<&'a str>, pub mins: f64, pub lv: &'a str, pub kind: &'a str, pub diff: &'a str, pub set: &'a str, pub strict: bool, pub extra: bool, pub boost: bool }
 pub fn make_exam(z: &Spec, used: &mut HashSet<&'static str>) -> J {
     let mut r = Rng::new(new_seed()); let mut qs: Vec<J> = vec![]; let mut marks = 0.0;
     for (strand, m) in z.parts {
-        let us: HashSet<&str> = z.chs.iter().filter(|c| strand.is_empty() || ch(c).s == *strand).copied().collect(); let ts = pick_exact(&us, *m as usize, used, z.boost, z.diff, &mut r); for t in &ts { used.insert(t.0); marks += info(t.0).m; }
+        let us: HashSet<&str> = z.chs.iter().filter(|c| ch(c).of(strand)).copied().collect(); let ts = pick_exact(&us, *m as usize, used, z.boost, z.diff, z.lv, &mut r); for t in &ts { used.insert(t.0); marks += info(t.0).m; }
         let mut o: Vec<(f64, &T)> = ts.iter().map(|t| (t.1 as f64 + if t.2 == 'e' { 0.6 } else { 0.0 } + r.next() * 1.1, *t)).collect(); o.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (_, t) in o { qs.push(obj! { "tpl" => t.0, "seed" => seed_for(t), "ans" => J::Arr(vec![]), "wk" => "", "t" => 0.0, "sec" => if z.parts.len() > 1 { strand_name(strand) } else { "" } }); }
     }
     let want: f64 = z.parts.iter().map(|p| p.1).sum(); let mins = rnd(z.mins * marks / want * if z.extra { 1.25 } else { 1.0 });
-    let mut x = obj! { "id" => format!("{:x}{:08x}", now_ms() as u64, new_seed()), "title" => z.title.as_str(), "kind" => z.kind, "lv" => z.lv, "diff" => z.diff, "mins" => mins, "marks" => marks, "left" => mins * 60.0, "strict" => z.strict, "qs" => qs, "at" => now_ms(), "state" => "ready", "score" => J::Null }; if !z.set.is_empty() { x.set("set", z.set); } x
+    let mut x = obj! { "id" => format!("{:x}{:08x}", now_ms() as u64, new_seed()), "title" => z.title.as_str(), "kind" => z.kind, "lv" => z.lv, "diff" => z.diff, "mins" => mins, "marks" => marks, "left" => mins * 60.0, "strict" => z.strict, "qs" => qs, "at" => now_ms(), "state" => "ready", "score" => J::Null }; if !z.mods.is_empty() { x.set("mods", z.mods.clone()); } if !z.set.is_empty() { x.set("set", z.set); } x
 }
 /// Marks won and available for each chapter in a marked paper.
 pub fn by_chapter_marks(x: &J) -> J {
     let mut u = J::Obj(vec![]);
     for r in x.get("qs").arr() { let tpl = r.get("tpl").s(); if bank::find(tpl).is_none() { continue; } let c = chapter_of(tpl).id; let m = view::get(tpl, r.get("seed").n()).marks(); let a: f64 = r.get("aw").arr().iter().map(|v| v.n()).sum(); let e = u.entry(c); let (p, q) = (e.at(0).n(), e.at(1).n()); *e = J::from(vec![p + a, q + m]); } u
 }
-pub fn grade_of(x: &J) -> &'static str { grade_for(100.0 * x.get("score").n() / x.get("marks").n(), x.get("lv").s()) }
+pub fn grade_of(x: &J) -> &'static str { grade_for(100.0 * x.get("score").n() / x.get("marks").n(), x.get("lv").s(), &words(x.get("mods"))) }
 pub fn clock(s: f64) -> String { let s = s.max(0.0).ceil() as u64; let (h, m) = (s / 3600, s / 60 % 60); if h > 0 { format!("{h}:{m:02}:{:02}", s % 60) } else { format!("{m}:{:02}", s % 60) } }
 /// What a finished paper counts towards.
 pub fn feats(x: &J) -> Vec<&'static str> { let g = grade_of(x); let board = x.get("kind").s() == "board"; let mut v = vec!["mocks"]; if x.get("strict").b() { v.push("strict"); } if board && g.starts_with('A') { v.push("gradeA"); } if board && x.get("diff").s() == "hard" && (g.starts_with('A') || g == "B") { v.push("hardB"); } v }
@@ -69,19 +69,19 @@ impl App {
         let row = |x: &J| { let st = x.get("state").s(); let left = if x.get("strict").b() && st == "live" { (x.get("endAt").n() - now_ms()) / 1000.0 } else { x.get("left").n() }; let info = match st { "ready" => format!("{} minutes", x.get("mins").n()), "live" => format!("{} left", clock(left)), "marking" => "ready to mark".into(), _ => String::new() }; obj! { "id" => x.get("id").clone(), "title" => x.get("title").clone(), "state" => st, "diff" => level(x.get("diff").s()).1, "marks" => x.get("marks").clone(), "info" => info, "score" => x.get("score").clone(), "grade" => if st == "done" { grade_of(x) } else { "" }, "at" => x.get("at").clone() } };
         let ex = self.s.get("exams").arr(); let books: Vec<J> = BOOKS.iter().map(|b| obj! { "name" => b.name, "chs" => self.scope().iter().filter(|c| c.book().id == b.id).map(|c| obj! { "id" => c.id, "name" => format!("{} {}", c.n(), c.name) }).collect::<Vec<_>>() }).filter(|b| !b.get("chs").arr().is_empty()).collect();
         obj! { "open" => ex.iter().filter(|x| x.get("state").s() != "done").map(row).collect::<Vec<_>>(), "done" => ex.iter().rev().filter(|x| x.get("state").s() == "done").map(row).collect::<Vec<_>>(), "books" => books, "weak" => self.weak_chapters(),
-            "papers" => PAPERS.iter().filter(|p| p.lv == "AS" || self.course() == "A2").map(|p| obj! { "id" => p.id, "lv" => p.lv, "code" => p.code, "name" => p.name, "mins" => p.mins, "marks" => p.marks }).collect::<Vec<_>>(), "levels" => LEVELS.iter().map(|l| obj! { "id" => l.0, "name" => l.1, "about" => l.2 }).collect::<Vec<_>>(), "sizes" => SIZES.iter().map(|z| obj! { "id" => z.0, "marks" => z.1, "mins" => z.2, "name" => z.3 }).collect::<Vec<_>>() }
+            "papers" => papers(&self.mods()).into_iter().filter(|p| p.lv == "AS" || self.course() == "A2").map(|p| obj! { "id" => p.id, "lv" => p.lv, "code" => p.code, "name" => p.name, "mins" => p.mins, "marks" => p.marks }).collect::<Vec<_>>(), "levels" => LEVELS.iter().map(|l| obj! { "id" => l.0, "name" => l.1, "about" => l.2 }).collect::<Vec<_>>(), "sizes" => SIZES.iter().map(|z| obj! { "id" => z.0, "marks" => z.1, "mins" => z.2, "name" => z.3 }).collect::<Vec<_>>() }
     }
     /// Create one paper or a whole set. Returns their ids.
     pub fn create(&mut self, o: &J) -> Result<Vec<String>, String> {
         let (kind, diff, strict, extra) = (o.get("kind").s(), level(o.get("diff").s()).0, o.get("strict").b(), self.s.get("extra").b()); let mut made = vec![];
-        if kind == "weak" || kind == "pick" {
+        let mods = self.mods(); if kind == "weak" || kind == "pick" {
             let ts: Vec<&str> = o.get("topics").arr().iter().filter_map(|t| chapter(t.s()).map(|c| c.id)).collect(); if ts.is_empty() { return Err("Choose at least one topic.".into()); }
             let z = SIZES.iter().find(|z| z.0 == o.get("size").s()).unwrap_or(&SIZES[0]); let lv = if ts.iter().any(|t| ch(t).yr() == "A2") { "A2" } else { "AS" }; let names: Vec<String> = ts.iter().map(|t| ch(t).title()).collect();
             let title = format!("{}: {}", if kind == "weak" { "Weaknesses" } else { "Chosen topics" }, if ts.len() > 3 { format!("{} topics", ts.len()) } else { list(&names) });
-            made.push(make_exam(&Spec { title, parts: &[("", z.1)], chs: ts.into_iter().collect(), mins: z.2, lv, kind, diff, set: "", strict, extra, boost: false }, &mut HashSet::new()));
+            made.push(make_exam(&Spec { mods, title, parts: &[("", z.1)], chs: ts.into_iter().collect(), mins: z.2, lv, kind, diff, set: "", strict, extra, boost: false }, &mut HashSet::new()));
         } else {
-            let lv = if kind == "as" || self.course() == "AS" { "AS" } else { "A2" }; let want = o.get("paper").s(); let set = if want == "all" { format!("{:x}", now_ms() as u64) } else { String::new() }; let mut used = HashSet::new(); let mut ps: Vec<&Paper> = PAPERS.iter().filter(|p| p.lv == lv && (want == "all" || p.id == want)).collect(); if ps.is_empty() { ps.push(PAPERS.iter().find(|p| p.lv == lv).unwrap()); }
-            for p in ps { made.push(make_exam(&Spec { title: format!("Edexcel {}", p.name), parts: p.parts, chs: CHAPTERS.iter().filter(|c| lv == "A2" || c.yr() == "AS").map(|c| c.id).collect(), mins: p.mins, lv, kind: "board", diff, set: &set, strict, extra, boost: lv == "A2" }, &mut used)); }
+            let lv = if kind == "as" || self.course() == "AS" { "AS" } else { "A2" }; let want = o.get("paper").s(); let set = if want == "all" { format!("{:x}", now_ms() as u64) } else { String::new() }; let mut used = HashSet::new(); let mut ps: Vec<Sitting> = papers(&mods).into_iter().filter(|p| p.lv == lv && (want == "all" || p.id == want)).collect(); if ps.is_empty() { ps.push(papers(&mods).into_iter().find(|p| p.lv == lv).unwrap()); }
+            for p in ps { made.push(make_exam(&Spec { mods: mods.clone(), title: format!("Edexcel {}", p.name), parts: &p.parts, chs: CHAPTERS.iter().filter(|c| (lv == "A2" || c.yr() == "AS") && taken(c, &mods)).map(|c| c.id).collect(), mins: p.mins, lv, kind: "board", diff, set: &set, strict, extra, boost: lv == "A2" }, &mut used)); }
         }
         let ids = made.iter().map(|x| x.get("id").s().to_string()).collect(); self.s.entry("exams").arr_mut().extend(made); self.save(); Ok(ids)
     }
@@ -113,7 +113,7 @@ impl App {
         let left = self.time_left(id); let Some(x) = self.exam_mut(id) else { return }; if x.get("state").s() != "live" { return; } if let Some(l) = left { x.set("left", l); } x.set("over", over); x.set("state", "marking");
         for r in x.entry("qs").arr_mut() { let q = view::get(r.get("tpl").s(), r.get("seed").n()); let res = view::mark_all(&q, &view::strings(r.get("ans"))); let aw = view::award(&q, &res); r.set("res", marks_json(&res)); r.set("aw", aw.clone()); r.set("auto", aw); } self.save();
     }
-    pub fn so_far(&self, id: &str) -> String { let x = self.exam(id); let t = awarded(x); let m = x.get("marks").n(); format!("{t}/{m}, grade {} so far", grade_for(100.0 * t / m, x.get("lv").s())) }
+    pub fn so_far(&self, id: &str) -> String { let x = self.exam(id); let t = awarded(x); let m = x.get("marks").n(); format!("{t}/{m}, grade {} so far", grade_for(100.0 * t / m, x.get("lv").s(), &words(x.get("mods")))) }
     pub fn review_view(&self, id: &str) -> J {
         let x = self.exam(id); let qs: Vec<J> = x.get("qs").arr().iter().map(|r| {
             let mut o = self.marked(chapter_of(r.get("tpl").s()), r); let auto = r.get("auto"); let full = sum(auto) >= o.get("m").n(); o.set("full", full);
@@ -135,10 +135,10 @@ impl App {
     pub fn result_view(&self, id: &str, focus: &str) -> J {
         let x = self.exam(id); let (score, marks, lv, mins) = (x.get("score").n(), x.get("marks").n(), x.get("lv").s(), x.get("mins").n()); let rows = feedback::rows(x); let mut us = feedback::by_chapter(&rows); us.sort_by(|a, b| a.pc().total_cmp(&b.pc())); let years: HashSet<&str> = us.iter().map(|u| u.c.yr()).collect();
         let mut opts: Vec<J> = feedback::FOCUS.iter().filter(|f| (f.0 != "AS" && f.0 != "A2") || years.len() > 1).map(|f| obj! { "id" => f.0, "name" => f.1 }).collect(); opts.extend(us.iter().map(|u| obj! { "id" => format!("u:{}", u.c.id), "name" => u.c.title() }));
-        let up = next_grade(score, marks, lv).map(|(g, n)| format!("{} would have made it {} {g}.", plural(n, "more mark"), if g.starts_with(['A', 'E']) { "an" } else { "a" })).unwrap_or_default();
-        let set: Vec<&J> = self.s.get("exams").arr().iter().filter(|e| !x.get("set").is_null() && e.get("set") == x.get("set")).collect(); let whole = if set.len() > 1 && set.iter().all(|e| e.get("state").s() == "done") { let (a, b) = set.iter().fold((0.0, 0.0), |t, e| (t.0 + e.get("score").n(), t.1 + e.get("marks").n())); format!("Across the whole set: {a} out of {b}, <b>grade {}</b>.", grade_for(100.0 * a / b, lv)) } else { String::new() };
+        let mods = words(x.get("mods")); let up = next_grade(score, marks, lv, &mods).map(|(g, n)| format!("{} would have made it {} {g}.", plural(n, "more mark"), if g.starts_with(['A', 'E']) { "an" } else { "a" })).unwrap_or_default();
+        let set: Vec<&J> = self.s.get("exams").arr().iter().filter(|e| !x.get("set").is_null() && e.get("set") == x.get("set")).collect(); let whole = if set.len() > 1 && set.iter().all(|e| e.get("state").s() == "done") { let (a, b) = set.iter().fold((0.0, 0.0), |t, e| (t.0 + e.get("score").n(), t.1 + e.get("marks").n())); format!("Across the whole set: {a} out of {b}, <b>grade {}</b>.", grade_for(100.0 * a / b, lv, &mods)) } else { String::new() };
         let note = format!("Estimated from Edexcel’s June 2026 {} boundaries, which change every year. {}{}", if lv == "AS" { "AS" } else { "A-level" }, match x.get("diff").s() { "easy" => "This was an easier paper, so expect to need more marks than this for the same grade in the real exam. ", "hard" => "This was a harder paper, so the same work on a real one would probably score higher. ", _ => "" }, if x.get("kind").s() != "board" { "A real grade covers the whole course, not just these topics." } else { "" });
-        obj! { "id" => id, "title" => x.get("title").clone(), "score" => score, "marks" => marks, "pc" => pct(score / marks), "grade" => grade_of(x), "up" => up, "bounds" => { let (max, b) = crate::course::grades(lv); b.iter().map(|g| obj! { "g" => g.0, "pc" => 100.0 * g.1 / max }).collect::<Vec<_>>() }, "whole" => whole, "note" => note, "time" => format!("{} of {}", clock(mins * 60.0 - x.get("left").n()), clock(mins * 60.0)), "focus" => focus, "opts" => opts, "units" => us.iter().map(|u| obj! { "id" => u.c.id, "name" => u.c.title(), "got" => u.aw, "m" => u.m, "pc" => u.pc() }).collect::<Vec<_>>(), "fb" => feedback::build(x, self, focus) }
+        obj! { "id" => id, "title" => x.get("title").clone(), "score" => score, "marks" => marks, "pc" => pct(score / marks), "grade" => grade_of(x), "up" => up, "bounds" => { let (max, b) = crate::course::grades(lv, &mods); b.iter().map(|g| obj! { "g" => g.0, "pc" => 100.0 * g.1 / max }).collect::<Vec<_>>() }, "whole" => whole, "note" => note, "time" => format!("{} of {}", clock(mins * 60.0 - x.get("left").n()), clock(mins * 60.0)), "focus" => focus, "opts" => opts, "units" => us.iter().map(|u| obj! { "id" => u.c.id, "name" => u.c.title(), "got" => u.aw, "m" => u.m, "pc" => u.pc() }).collect::<Vec<_>>(), "fb" => feedback::build(x, self, focus) }
     }
     pub fn script_view(&self, id: &str) -> J { let x = self.exam(id); obj! { "id" => id, "title" => x.get("title").clone(), "qs" => x.get("qs").arr().iter().map(|r| self.marked(chapter_of(r.get("tpl").s()), r)).collect::<Vec<_>>() } }
 }

@@ -5,6 +5,7 @@
 // people/    what friends see of someone: never an email address. Read by friends, party members, and whoever they have asked.
 // links/     a friendship. It starts as a request, and only the person asked can accept it.
 // parties/   up to six people who share a quest and a chat.
+// board/     the weekly leaderboard, for people who choose to be on it: a nickname, a drawn picture and their XP. Anyone signed in can read it.
 // codes/     short codes that find a person or a party. They can be looked up one at a time, never listed.
 // reports/   can be written, and read only here in the Firebase console.
 rules_version = '2';
@@ -28,11 +29,11 @@ service cloud.firestore {
       function asked() { return exists(linkOf(uid, me())) && (get(linkOf(uid, me())).data.ok == true || get(linkOf(uid, me())).data.from == uid); }
       function together() { return resource.data.party is string && resource.data.party != '' && exists(/databases/$(database)/documents/parties/$(resource.data.party)) && me() in get(/databases/$(database)/documents/parties/$(resource.data.party)).data.who && uid in get(/databases/$(database)/documents/parties/$(resource.data.party)).data.who; }
       function card(d) {
-        return d.keys().hasOnly(['name', 'pfp', 'title', 'rank', 'sym', 'level', 'streak', 'done', 'full', 'wk', 'doing', 'party', 'at'])
+        return d.keys().hasOnly(['name', 'pfp', 'title', 'rank', 'sym', 'level', 'streak', 'done', 'full', 'wk', 'doing', 'party', 'at', 'fm'])
           && d.keys().hasAll(['name', 'pfp', 'level', 'wk', 'party', 'at'])
           && text(d.name, 24) && text(d.pfp, 24000) && text(d.get('title', ''), 60) && text(d.get('rank', ''), 24) && text(d.get('sym', ''), 4)
           && count(d.level) && count(d.get('streak', 0)) && count(d.get('done', 0)) && count(d.get('full', 0))
-          && d.wk is map && d.wk.size() <= 10 && text(d.get('doing', ''), 80) && text(d.party, 40) && d.at == now();
+          && d.get('fm', {}) is map && d.get('fm', {}).size() <= 10 && d.wk is map && d.wk.size() <= 10 && text(d.get('doing', ''), 80) && text(d.party, 40) && d.at == now();
       }
       allow get: if on() && (me() == uid || asked() || together());
       allow create, update: if on() && me() == uid && card(request.resource.data);
@@ -54,6 +55,21 @@ service cloud.firestore {
         allow create: if on() && gift(request.resource.data);
         allow update: if on() && gift(request.resource.data) && now() > resource.data.at + (resource.data.k == 'boost' ? duration.value(20, 'h') : duration.value(1, 'm'));
       }
+    }
+
+    // one leaderboard a week for each app, named like asymptote-2921. People write only their own row, and only this week's
+    match /board/{week}/rows/{uid} {
+      function thisWeek() { return int((now().toMillis() / 86400000 + 3) / 7); }
+      function named() { return week.matches('(asymptote|cartesian)-[0-9]{4}') && int(week.split('-')[1]) >= thisWeek() - 1 && int(week.split('-')[1]) <= thisWeek() + 1; }
+      function row(d) {
+        return d.keys().hasOnly(['name', 'pfp', 'sym', 'level', 'streak', 'xp', 'at']) && d.keys().hasAll(['name', 'pfp', 'level', 'xp', 'at'])
+          && text(d.name, 24) && d.name.size() > 0 && text(d.pfp, 600) && text(d.get('sym', ''), 4) && count(d.level) && count(d.get('streak', 0)) && d.xp is int && d.xp >= 0 && d.xp <= 60000 && d.at == now();
+      }
+      allow get: if on();
+      allow list: if on() && request.query.limit <= 50;
+      allow create: if on() && me() == uid && named() && row(request.resource.data);
+      allow update: if on() && me() == uid && named() && row(request.resource.data) && now() > resource.data.at + duration.value(10, 's');
+      allow delete: if on() && me() == uid;
     }
 
     match /codes/{code} {

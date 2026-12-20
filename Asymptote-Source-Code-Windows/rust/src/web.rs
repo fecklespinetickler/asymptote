@@ -3,14 +3,16 @@
 #![allow(non_snake_case, dead_code)]
 #[macro_use]
 pub mod json;
+pub mod arcade;
+pub mod lessons;
 pub mod ai;
 pub mod answer;
 pub mod api;
 pub mod bank;
 pub mod calc;
-pub mod cas;
 pub mod course;
 pub mod dia;
+pub mod edition;
 pub mod exam;
 pub mod expr;
 pub mod feedback;
@@ -20,7 +22,6 @@ pub mod mathml;
 pub mod maths;
 pub mod quiz;
 pub mod social;
-pub mod solve;
 pub mod state;
 pub mod store;
 pub mod view;

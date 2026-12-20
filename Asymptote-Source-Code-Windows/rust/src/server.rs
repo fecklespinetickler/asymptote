@@ -1,6 +1,7 @@
 //! Loopback-only server between the window and the logic, and the save files. It accepts connections
 //! from this computer only, and commands only with the key made at each start.
 use crate::api;
+use crate::edition::{ICON, ID, NAME};
 use crate::json::J;
 use crate::state::{day_key, today, App};
 use crate::store::{self, Save};
@@ -15,11 +16,12 @@ use std::time::Duration;
 #[derive(Default)]
 struct Last { at: f64, trouble: bool }
 pub struct Server { pub app: Mutex<App>, pub token: String, pub port: u16, pub data: PathBuf, /** screens from disk instead of from inside the program */ pub web: Option<PathBuf>, /** where each track is in this program */ ost: Vec<(u64, u64)>, saving: Mutex<()>, last: Mutex<Last>, /** the save folder in use: the guest's is `data` itself, and each account has one inside it */ home: Mutex<PathBuf>, /** a Google sign-in waiting for its answer: the state it must carry, then the code */ oauth: Mutex<(String, String)> }
-macro_rules! files { ($($p:literal $k:literal $f:literal),*) => { [$(($p, $k, include_bytes!(concat!("../ui/", $f)) as &[u8])),*] } }
-const FILES: [(&str, &str, &[u8]); 17] = files!["/math.ttf" "font/ttf" "math.ttf", "/friends.js" "text/javascript" "friends.js", "/accounts.js" "text/javascript" "accounts.js", "/cloud.js" "text/javascript" "cloud.js", "/me.js" "text/javascript" "me.js", "/" "text/html" "index.html", "/style.css" "text/css" "style.css", "/icon.svg" "image/svg+xml" "icon.svg", "/sound.js" "text/javascript" "sound.js", "/music.js" "text/javascript" "music.js", "/scene.js" "text/javascript" "scene.js", "/motion.js" "text/javascript" "motion.js", "/board.js" "text/javascript" "board.js", "/graph.js" "text/javascript" "graph.js", "/calc.js" "text/javascript" "calc.js", "/notes.js" "text/javascript" "notes.js", "/app.js" "text/javascript" "app.js"];
+/// The screens, built into the program: each style sheet and script in ui/css and ui/js by its name.
+macro_rules! files { (css $($c:literal)* ; js $($j:literal)*) => { &[$((concat!("/css/", $c, ".css"), "text/css", include_bytes!(concat!("../ui/css/", $c, ".css")) as &[u8]),)* $((concat!("/js/", $j, ".js"), "text/javascript", include_bytes!(concat!("../ui/js/", $j, ".js")) as &[u8]),)* ("/", "text/html", include_bytes!("../ui/index.html")), ("/math.ttf", "font/ttf", include_bytes!("../ui/math.ttf")), ("/icon.svg", "image/svg+xml", ICON.as_bytes())] } }
+pub const FILES: &[(&str, &str, &[u8])] = files!(css "font" "themes" "base" "frame" "questions" "rewards" "calculator" "notepad" "motion" "map" "profile" "friends" "learn" "arcade" "small" ; js "edition" "sound" "music" "scene" "motion" "board" "graph" "notes" "me" "accounts" "cloud" "core" "panels" "calc" "cursor" "questions" "start" "learn" "course" "practice" "arcade" "mocks" "progress" "settings" "profile" "log" "friends" "leaders" "open");
 /// The only things kept in secrets.dat, which Windows locks to this user: who is signed in, and the Gemini key.
 const SECRETS: [&str; 2] = ["session", "gemini"];
-const BACK: &str = "<!DOCTYPE html><meta charset=\"utf-8\"><title>Asymptote</title><body style=\"font:20px/1.6 system-ui;display:grid;place-items:center;height:90vh;margin:0;background:#111723;color:#eef2fa\"><p>You can close this tab and go back to Asymptote.</p>";
+const BACK: &str = "<!DOCTYPE html><meta charset=\"utf-8\"><title>NAME</title><body style=\"font:20px/1.6 system-ui;display:grid;place-items:center;height:90vh;margin:0;background:#111723;color:#eef2fa\"><p>You can close this tab and go back to NAME.</p>";
 
 // ---------------------------------------------------------------- the save files
 // save.json is the newest, save.json.bak the one before it, and backups\ has one for each of the last
@@ -32,7 +34,7 @@ pub fn load(dir: &Path) -> (Save, String) {
     let mut best: Option<Save> = None; let mut hurt = false; let main = dir.join("save.json");
     for (i, p) in [main.clone(), dir.join("save.json.tmp"), dir.join("save.json.bak")].iter().enumerate() { match open(p) { Some(Ok(x)) => if best.as_ref().map_or(true, |b| x.rev > b.rev) { best = Some(x); }, Some(Err(_)) if i != 1 => { hurt = true; let _ = fs::copy(p, dir.join("save-unreadable.json")); } _ => {} } }
     if best.is_none() { best = backups(dir).into_iter().next().map(|x| x.1); if best.is_some() { hurt = true; } }
-    if let Some(b) = best { return (b, if hurt { "Your last save was damaged, so Asymptote went back to the newest good copy.".into() } else { String::new() }); }
+    if let Some(b) = best { return (b, if hurt { "Your last save was damaged, so the app went back to the newest good copy.".into() } else { String::new() }); }
     for p in [dir.join("progress.json"), dir.join("progress.json.bak")] { match open(&p) { Some(Ok(x)) => { if x.s.get("v").n() < 2.0 { let _ = fs::copy(&p, dir.join("progress-version1.json")); } return (x, String::new()); } Some(Err(_)) => { hurt = true; let _ = fs::copy(&p, dir.join("progress-unreadable.json")); } None => {} } }
     (Save { s: J::Obj(vec![]), rev: 0.0, at: 0.0 }, if hurt { "Your save could not be read. A copy of it is in the save folder: see Settings.".into() } else { String::new() })
 }
@@ -109,10 +111,10 @@ impl Server {
                 let x = if query == format!("t={}", self.token) && method == "GET" { i.parse::<usize>().ok().and_then(|i| self.ost.get(i)).and_then(|x| track(*x).ok()) } else { None }; match x { Some(b) => self.reply(&mut out, 200, "audio/webm", &b)?, None => self.reply(&mut out, 404, "text/plain", b"not found")? }
             } else if path == "/signin" { // the browser coming back from Google. It must carry the state that this app made
                 let q = |k: &str| query.split('&').find_map(|p| p.split_once('=').filter(|p| p.0 == k)).map_or("", |p| p.1).to_string(); let mut w = self.oauth.lock().unwrap_or_else(|e| e.into_inner());
-                if method == "GET" && !w.0.is_empty() && w.1.is_empty() && q("state") == w.0 { let c = q("code"); w.1 = if c.is_empty() { "no".into() } else { c }; drop(w); self.reply(&mut out, 200, "text/html", BACK.as_bytes())?; } else { drop(w); self.reply(&mut out, 404, "text/plain", b"not found")?; }
+                if method == "GET" && !w.0.is_empty() && w.1.is_empty() && q("state") == w.0 { let c = q("code"); w.1 = if c.is_empty() { "no".into() } else { c }; drop(w); self.reply(&mut out, 200, "text/html", BACK.replace("NAME", NAME).as_bytes())?; } else { drop(w); self.reply(&mut out, 404, "text/plain", b"not found")?; }
             } else {
-                let file = self.web.as_ref().and_then(|w| { let p = if path == "/" { "index.html" } else { &path[1..] }; if p.contains("..") || p.contains(':') || p.contains('\\') || p.starts_with('/') { None } else { fs::read(w.join(p)).ok() } });
-                match FILES.iter().find(|x| x.0 == path) { Some(x) if method == "GET" => self.reply(&mut out, 200, x.1, file.as_deref().unwrap_or(x.2))?, _ => self.reply(&mut out, 404, "text/plain", b"not found")? }
+                let file = self.web.as_ref().filter(|_| path != "/icon.svg").and_then(|w| { let p = if path == "/" { "index.html" } else { &path[1..] }; if p.contains("..") || p.contains(':') || p.contains('\\') || p.starts_with('/') { None } else { fs::read(w.join(p)).ok() } });
+                match FILES.iter().find(|x| x.0 == path) { Some(x) if method == "GET" => { let b = file.as_deref().unwrap_or(x.2); if path == "/" { self.reply(&mut out, 200, x.1, String::from_utf8_lossy(b).replace("Asymptote", NAME).replace("data-ed=\"asymptote\"", &format!("data-ed=\"{ID}\"")).as_bytes())? } else { self.reply(&mut out, 200, x.1, b)? } } _ => self.reply(&mut out, 404, "text/plain", b"not found")? }
             }
         }
     }

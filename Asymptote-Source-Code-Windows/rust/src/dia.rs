@@ -47,6 +47,26 @@ pub fn curve(fs: &[Fun], o: Curve) -> String {
     if let Some((l, x, y)) = &o.label { b += &txt(px(*x), py(*y) + 5.0, l, MIT); }
     wrap(w, h, b, "Graph of the curve")
 }
+/// A network: named nodes at (x, y) on a grid, and arcs between them with their labels. Arrows when `way`.
+pub fn net(nodes: &[(&str, f64, f64)], arcs: &[(usize, usize, String)], way: bool) -> String {
+    let (w, h) = (nodes.iter().map(|n| n.1).fold(0.0, f64::max), nodes.iter().map(|n| n.2).fold(0.0, f64::max)); let k = (330.0 / w).min(70.0); let p = |i: usize| (30.0 + nodes[i].1 * k, 28.0 + nodes[i].2 * k.min(62.0)); let mut b = String::new();
+    for (i, j, _) in arcs { let ((a, c), (d, e)) = (p(*i), p(*j)); b += &ln(a, c, d, e, "thin"); if way { let l = (d - a).hypot(e - c); let (u, v) = ((d - a) / l, (e - c) / l); let (x, y) = (d - u * 16.0, e - v * 16.0); b += &path(&format!("M{:.1} {:.1}L{x:.1} {y:.1}L{:.1} {:.1}", x - 8.0 * u - 4.5 * v, y - 8.0 * v + 4.5 * u, x - 8.0 * u + 4.5 * v, y - 8.0 * v - 4.5 * u), "thin"); } }
+    for (i, j, l) in arcs { if l.is_empty() { continue; } let ((a, c), (d, e)) = (p(*i), p(*j)); let t = 0.5 + if (i + j) % 3 == 0 { 0.07 } else { -0.05 }; let (x, y) = (a + (d - a) * t, c + (e - c) * t); let r = 5.0 + 4.0 * l.chars().count() as f64; b += &format!("<rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"17\" rx=\"4\" class=\"gap\"/>", x - r, y - 9.0, 2.0 * r); b += &txt(x, y + 5.0, l, MID); }
+    for (i, n) in nodes.iter().enumerate() { let (x, y) = p(i); b += &(format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"12\" class=\"node\"/>") + &txt(x, y + 5.0, n.0, MID)); } wrap(w * k + 60.0, h * k.min(62.0) + 56.0, b, "Network")
+}
+/// An Argand diagram from -r to r: points, circles (centre, radius), half-lines (start, angle) and full lines (point, angle).
+pub fn argand(r: f64, pts: &[(f64, f64, &str)], circles: &[(f64, f64, f64)], rays: &[(f64, f64, f64)], full: &[(f64, f64, f64)]) -> String {
+    let k = 120.0 / r; let (x, y) = (|a: f64| 140.0 + a * k, |b: f64| 135.0 - b * k); let mut b = ln(12.0, 135.0, 268.0, 135.0, "ax") + &ln(140.0, 263.0, 140.0, 8.0, "ax") + &txt(250.0, 128.0, "Re", "") + &txt(146.0, 18.0, "Im", "") + &txt(126.0, 150.0, "O", IT);
+    for (a, c, q) in circles { b += &format!("<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"{:.1}\" class=\"cv\"/>", x(*a), y(*c), q * k); } let far = 3.0 * r; let clip = |a: f64, c: f64, t: f64| { let (u, v) = (t.cos(), t.sin()); let mut s = far; for (o, d) in [(a, u), (c, v)] { if d.abs() > 1e-9 { s = s.min(((d.signum() * r * 1.02) - o) / d); } } (a + u * s, c + v * s) };
+    for (a, c, t) in rays { let e = clip(*a, *c, *t); b += &ln(x(*a), y(*c), x(e.0), y(e.1), "cv"); } for (a, c, t) in full { let (e, f) = (clip(*a, *c, *t), clip(*a, *c, *t + PI)); b += &ln(x(f.0), y(f.1), x(e.0), y(e.1), "cv"); }
+    for (a, c, l) in pts { b += &(format!("<circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"3.5\" class=\"dot\"/>", x(*a), y(*c)) + &txt(x(*a) + if *a < 0.0 { -8.0 } else { 8.0 }, y(*c) - 6.0, l, if *a < 0.0 { "text-anchor=\"end\"" } else { "" })); } wrap(280.0, 270.0, b, "Argand diagram")
+}
+/// A polar curve r = f(θ) for θ from a to b, with the initial line.
+pub fn polar(f: Fun, a: f64, c: f64) -> String {
+    let p: Vec<(f64, f64)> = (0..=240).map(|i| { let t = a + (c - a) * i as f64 / 240.0; let r = f(t).max(0.0); (r * t.cos(), r * t.sin()) }).collect(); let lo = |g: &dyn Fn(&(f64, f64)) -> f64| p.iter().map(g).fold(0.0, f64::min); let hi = |g: &dyn Fn(&(f64, f64)) -> f64| p.iter().map(g).fold(0.0, f64::max);
+    let (x0, x1, y0, y1) = (lo(&|q| q.0), hi(&|q| q.0), lo(&|q| q.1), hi(&|q| q.1)); let k = (270.0 / (x1 - x0)).min(190.0 / (y1 - y0).max(1e-9)); let (x, y) = (|a: f64| 24.0 + (a - x0) * k, |b: f64| 20.0 + (y1 - b) * k); let w = (x1 - x0) * k + 100.0;
+    let s = p.iter().enumerate().map(|(i, q)| format!("{}{:.1} {:.1}", if i > 0 { 'L' } else { 'M' }, x(q.0), y(q.1))).collect::<String>(); wrap(w, (y1 - y0) * k + 44.0, ln(x(0.0), y(0.0), w - 8.0, y(0.0), "ax") + &path(&s, "cv") + &txt(x(0.0) - 11.0, y(0.0) + 15.0, "O", IT) + &txt(w - 66.0, y(0.0) + 17.0, "initial line", "class=\"tiny\""), "Polar curve")
+}
 pub fn poly<S: AsRef<str>>(pts: &[[f64; 2]], names: &[S], sides: &[String], angle: Option<(usize, String)>) -> String {
     let lo = |k: usize| pts.iter().map(|p| p[k]).fold(f64::INFINITY, f64::min); let hi = |k: usize| pts.iter().map(|p| p[k]).fold(f64::NEG_INFINITY, f64::max);
     let (w, h) = (hi(0) - lo(0), hi(1) - lo(1)); let k = (280.0 / w).min(170.0 / h); let n = pts.len();

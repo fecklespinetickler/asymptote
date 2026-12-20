@@ -21,7 +21,23 @@ fn seed(s: &str) -> u32 { s.bytes().fold(0x811c_9dc5, |h, b| (h ^ b as u32).wrap
 
 impl App {
     /// This week's counts, started afresh each Monday.
-    fn week_counts(&mut self) -> &mut J { let w = week(); if self.s.get("week").get("w").n() != w { self.s.set("week", obj! { "w" => w }); } self.s.entry("week") }
+    fn week_counts(&mut self) -> &mut J {
+        let w = week(); let old = self.s.get("week").clone();
+        if old.get("w").n() != w { if old.get("xp").n() > 0.0 { let mut v = self.s.get("weeks").arr().to_vec(); v.push(old); let from = v.len().saturating_sub(26); self.s.set("weeks", v.split_off(from)); } self.s.set("week", obj! { "w" => w }); }
+        self.s.entry("week")
+    }
+    /// The student's own side of the leaderboard: the last twelve weeks, and the bests worth beating.
+    pub fn ranks_view(&mut self) -> J {
+        let now = self.week_counts().clone(); let w = week(); let mut all = self.s.get("weeks").arr().to_vec(); all.push(now); let top = all.iter().map(|x| x.get("xp").n()).fold(0.0, f64::max).round();
+        let weeks: Vec<J> = (0..12).rev().map(|i| { let x = all.iter().find(|x| x.get("w").n() == w - i as f64); let g = |k: &str| x.map_or(0.0, |x| x.get(k).n()).round(); obj! { "ago" => i as f64, "xp" => g("xp"), "full" => g("full"), "sets" => g("sets") } }).collect();
+        let (mut run, mut longest) = (0.0, 0.0f64); for d in (0..800).rev() { if self.s.get("days").get(&day_key(today() - d)).n() > 0.0 { run += 1.0; longest = longest.max(run); } else { run = 0.0; } }
+        let mut bests: Vec<(String, String)> = vec![]; let mut add = |t: &str, v: String, n: f64| if n > 0.0 { bests.push((t.to_string(), v)); };
+        add("Best week", format!("{} XP", group(top)), top); add("Longest streak", plural(longest, "day"), longest); let c = self.stat("bestCombo"); add("Best combo", format!("{c} in a row"), c);
+        let m = self.s.get("exams").arr().iter().filter(|x| x.get("state").s() == "done" && x.get("marks").n() > 0.0).map(|x| 100.0 * x.get("score").n() / x.get("marks").n()).fold(0.0, f64::max).round(); add("Best mock", format!("{m}%"), m);
+        for (id, name) in MODES.iter().map(|m| (m.0, m.1)) { let n = self.s.get("best").get(id).n(); add(name, format!("{n}"), n); }
+        for g in crate::arcade::GAMES { let n = self.arc_best(g.0); add(g.1, format!("{n} of 1,000"), n); }
+        obj! { "w" => w, "weeks" => weeks, "left" => (7 - (today() + 3).rem_euclid(7)) as f64, "bests" => bests.iter().map(|b| obj! { "t" => b.0.as_str(), "v" => b.1.as_str() }).collect::<Vec<_>>() }
+    }
     pub fn count_week(&mut self, k: &str, n: f64) { if k == "mocks" || TEAM.iter().any(|t| t.0 == k) { let w = self.week_counts(); let v = w.get(k).n(); w.set(k, v + n); } }
     /// What friends see. Never an email address, an answer or a mark.
     pub fn card(&mut self) -> J {
@@ -54,18 +70,23 @@ impl App {
     /// Remember how friends are set up on this account.
     pub fn soc_set(&mut self, k: &str, v: &J) -> Result<(), String> {
         let s = self.s.entry("soc"); let text = |n: usize| { let t = v.s(); if t.len() <= n && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') { Ok(t.to_string()) } else { Err("That did not look right.".to_string()) } };
-        match k { "on" | "mute" => s.set(k, v.b()), "code" | "party" => { let t = text(40)?; s.set(k, t); } "read" => { let id = v.get("id").s(); if id.is_empty() || id.len() > 260 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return Err("That did not look right.".into()); } s.entry("read").set(id, v.get("at").n()); } "friends" => { let n = v.n(); let was = self.stat("friends"); if n > was { self.s.entry("stat").set("friends", n); } } _ => return Err("Unknown setting".into()) }
+        match k { "on" | "mute" | "all" => s.set(k, v.b()), "nick" => s.set(k, v.s().trim().chars().filter(|c| !c.is_control()).take(24).collect::<String>()), "code" | "party" => { let t = text(40)?; s.set(k, t); } "read" => { let id = v.get("id").s(); if id.is_empty() || id.len() > 260 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return Err("That did not look right.".into()); } s.entry("read").set(id, v.get("at").n()); } "friends" => { let n = v.n(); let was = self.stat("friends"); if n > was { self.s.entry("stat").set("friends", n); } } _ => return Err("Unknown setting".into()) }
         self.save(); Ok(())
     }
 
     // ---------------------------------------------------------------- finished levels
     /// Full mastery: all three stars.
     pub fn full(&self, id: &str) -> bool { self.shine(id) >= 3.0 }
+    /// Full mastery beats a level, however it was reached: its reward and the levels after it open. Gives the levels beaten just now.
+    pub fn crown(&mut self) -> Vec<&'static str> {
+        let v: Vec<&'static str> = CHAPTERS.iter().filter(|c| self.stars(c.id) == 0.0 && self.full(c.id)).map(|c| c.id).collect();
+        for id in &v { let r = self.rec_mut(id); r.set("stars", 3.0); r.set("by", "practice"); self.dirty = true; } v
+    }
     /// Note levels, books and courses that have just reached full mastery. The first look at a save says nothing.
     pub fn finish_levels(&mut self, quiet: bool) -> f64 {
-        let mut xp = 0.0;
+        let mut xp = 0.0; let beaten = self.crown();
         for c in CHAPTERS { if self.full(c.id) && self.s.get("full").get(c.id).is_null() {
-            self.s.entry("full").set(c.id, crate::maths::now_ms()); self.dirty = true; if quiet { continue; } xp += 100.0; self.toasts.push(obj! { "kind" => "full", "msg" => format!("{} completed", c.title()), "sub" => "Full mastery. +100 XP" });
+            self.s.entry("full").set(c.id, crate::maths::now_ms()); self.dirty = true; if quiet { continue; } xp += 100.0; self.toasts.push(obj! { "kind" => "full", "msg" => format!("{} completed", c.title()), "sub" => if beaten.contains(&c.id) { format!("Three stars, so the level is beaten. You unlocked {}. +100 XP", reward_text(c.reward).1) } else { "Full mastery. +100 XP".into() } });
             let b = c.book(); if CHAPTERS.iter().filter(|x| x.book().id == b.id).all(|x| !self.s.get("full").get(x.id).is_null()) { xp += 500.0; self.toasts.push(obj! { "kind" => "full", "msg" => format!("{} completed", b.name), "sub" => "Every level in the book at full mastery. +500 XP" }); }
         } } xp
     }

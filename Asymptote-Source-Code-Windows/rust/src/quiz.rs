@@ -62,10 +62,15 @@ impl App {
         let mut l: Vec<&T> = (0..5).map(|i| ts[i % ts.len()].1).collect(); l.sort_by_key(|t| (t.1, t.2 == 'e'));
         let name = if sec > 0 { format!("{}.{sec} {}", c.n(), c.secs[sec - 1].0) } else { c.title() }; self.start(Quiz { ch: c.id, sec, name, total: l.len(), list: l, ..blank("practice") });
     }
+    /// One gentle question on a section, to end its walkthrough.
+    pub fn learn_question(&mut self, id: &str, sec: usize, not: &str) {
+        let c = ch(id); let sec = sec.clamp(1, c.secs.len()); let ts = types_for(c, sec); let mut r = Rng::new(new_seed()); let t: &'static T = *pick_w(&ts, &mut r, |t: &&'static T| (if t.0 == not && ts.len() > 1 { 0.0 } else { 1.0 }) * (if info(t.0).auto { 1.0 } else { 0.02 }) * (if t.2 == 'c' { 3.0 } else { 1.0 }) / t.1 as f64);
+        self.start(Quiz { ch: c.id, sec, name: c.secs[sec - 1].0.to_string(), total: 1, list: vec![t], ..blank("learn") });
+    }
     pub fn mode(&mut self, k: &str) -> Result<(), String> {
         if !self.owned("mode").contains(&k) { return Err("That mode is still locked.".into()); } let name = MODES.iter().find(|m| m.0 == k).unwrap().1.to_string(); let mut r = Rng::new(new_seed());
         if k == "clinic" { let mut e: Vec<&'static T> = self.s.get("errs").arr().iter().filter_map(|x| bank::find(x.get("tpl").s())).collect(); e = r.shuffle(e); e.truncate(5); if e.is_empty() { return Err("No errors waiting. Come back after your next practice or mock.".into()); } self.start(Quiz { name, total: e.len(), list: e, ..blank(k) }); return Ok(()); }
-        let mut open: HashSet<&str> = self.scope().iter().filter(|c| self.status(c) != "locked").map(|c| c.id).collect(); if open.is_empty() { open.insert("p1-1"); }
+        let mut open: HashSet<&str> = self.scope().iter().filter(|c| self.status(c) != "locked").map(|c| c.id).collect(); if open.is_empty() { open.insert(CHAPTERS[0].id); }
         let pool: Vec<&'static T> = bank::all().filter(|t| open.contains(chapter_of(t.0).id) && info(t.0).auto && (k == "gauntlet" || (info(t.0).n == 1 && info(t.0).m <= 4.0))).collect();
         self.start(Quiz { name, total: usize::MAX, pool, end_at: if k == "sprint" { now_ms() + 180000.0 } else { 0.0 }, lives: if k == "gauntlet" { Some(3) } else { None }, ..blank(k) }); Ok(())
     }
@@ -103,7 +108,7 @@ impl App {
         c.own[p] = None; c.ticks[p].retain(|x| *x != n); if on { c.ticks[p].push(n); } let q = view::get(c.tpl, c.seed); c.aw[p] = claimed(&q.parts[p], &c.ticks[p], c.auto[p]); c.aw[p]
     }
     pub fn quiz_next(&mut self) { self.bank_question(); let z = self.quiz.as_mut().unwrap(); z.i += 1; if z.i >= z.total || z.lives == Some(0) || (z.end_at > 0.0 && now_ms() >= z.end_at) { z.cur = None; } else { self.deal(); } }
-    fn bank_question(&mut self) {
+    pub(crate) fn bank_question(&mut self) {
         let Some(z) = self.quiz.as_mut() else { return }; let Some(c) = z.cur.take() else { return }; if c.res.is_empty() { return; } let q = view::get(c.tpl, c.seed); let got: f64 = c.aw.iter().sum(); let home = z.home(c.tpl).id; z.log.push((got, q.marks()));
         let combo = self.combo_after(got >= q.marks(), c.hint); self.s.entry("stat").set("combo", combo); self.peak("bestCombo", combo); if worked(&c.wk, &c.ink) { self.count("wk", 1.0); } let xp = rnd(worth(got, c.hint, combo) * self.use_boost()); if let Some(z) = self.quiz.as_mut() { z.earned += xp; }
         self.record(home, c.tpl, &q, q.marks(), &c.res, &c.aw, 0.3); self.add_xp(xp);
@@ -132,7 +137,7 @@ impl App {
         for r in x.entry("qs").arr_mut() {
             let tpl = r.get("tpl").s().to_string(); let q = view::get(&tpl, r.get("seed").n()); let res = view::mark_all(&q, &view::strings(r.get("ans"))); let aw = view::award(&q, &res); score += aw.iter().sum::<f64>(); self.record(&u, &tpl, &q, auto_marks(&q), &res, &aw, 0.35); if worked(r.get("wk").s(), r.get("ink").s()) { self.count("wk", 1.0); } all.push(self.marked(c, r));
         }
-        let marks = x.get("marks").n(); let pc = score / marks; let stars = if pc >= 0.999 { 3.0 } else if pc >= 0.85 { 2.0 } else if pc >= 0.7 { 1.0 } else { 0.0 }; let first = stars > 0.0 && had == 0.0; let r = self.rec_mut(&u); let m = r.get("m").n(); if stars > had { r.set("stars", stars); } if first { r.set("at1", now_ms()); r.set("m", m.max(0.7)); }
+        let marks = x.get("marks").n(); let pc = score / marks; let stars = if pc >= 0.999 { 3.0 } else if pc >= 0.85 { 2.0 } else if pc >= 0.7 { 1.0 } else { 0.0 }; let first = stars > 0.0 && had == 0.0; let r = self.rec_mut(&u); let m = r.get("m").n(); if stars > had { r.set("stars", stars); } if stars >= 3.0 { r.remove("by"); } if first { r.set("at1", now_ms()); r.set("m", m.max(0.7)); }
         self.add_xp(score * 12.0 + if first { 150.0 } else { 0.0 }); let opened: Vec<J> = if first { open(self).into_iter().filter(|z| *z != u && !before.contains(z)).map(|z| obj! { "id" => z, "name" => ch(z).title(), "label" => ch(z).label() }).collect() } else { vec![] };
         self.save(); let rw = reward_text(c.reward);
         obj! { "u" => u.as_str(), "name" => c.title(), "score" => score, "marks" => marks, "stars" => stars, "first" => first, "reward" => obj! { "kind" => c.reward.0, "id" => c.reward.1, "what" => rw.0, "name" => rw.1 }, "opened" => opened, "all" => all }

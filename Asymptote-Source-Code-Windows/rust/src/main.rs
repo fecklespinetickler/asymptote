@@ -8,21 +8,22 @@ pub mod answer;
 pub mod api;
 pub mod bank;
 pub mod calc;
-pub mod cas;
 pub mod course;
 pub mod dia;
+pub mod edition;
 pub mod exam;
 pub mod expr;
 pub mod feedback;
 pub mod game;
 pub mod graph;
+pub mod arcade;
+pub mod lessons;
 pub mod mathml;
 pub mod maths;
 pub mod quiz;
 pub mod rpc;
 pub mod server;
 pub mod social;
-pub mod solve;
 pub mod state;
 pub mod store;
 pub mod view;
@@ -33,7 +34,7 @@ mod tests;
 use std::path::PathBuf;
 
 fn main() {
-    let mut a = std::env::args().skip(1); let (mut alone, mut port, mut token, mut web) = (false, 0, String::new(), None); let mut data = PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("Asymptote");
+    let mut a = std::env::args().skip(1); let (mut alone, mut port, mut token, mut web) = (false, 0, String::new(), None); let mut data = PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(edition::NAME);
     // Developer switches: run from source files, or without a window.
     while let Some(k) = a.next() { match k.as_str() { "--server-only" => alone = true, "--web" => web = a.next().map(PathBuf::from), "--data" => if let Some(d) = a.next() { data = PathBuf::from(d) }, "--port" => port = a.next().and_then(|p| p.parse().ok()).unwrap_or(0), "--token" => token = a.next().unwrap_or_default(), _ => {} } }
     if token.is_empty() { token = (0..6).map(|_| format!("{:08x}", maths::new_seed())).collect(); } if data.is_relative() { data = std::env::current_dir().unwrap_or_default().join(data); }

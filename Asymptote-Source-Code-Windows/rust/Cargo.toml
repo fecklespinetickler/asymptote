@@ -1,8 +1,11 @@
 [package]
 name = "asymptote"
-version = "1.4.1"
+version = "1.5.0"
 edition = "2021"
-description = "A-level Maths trainer for Pearson Edexcel 9MA0 and 8MA0"
+description = "A-level Maths and Further Maths trainers for Pearson Edexcel 9MA0, 8MA0, 9FM0 and 8FM0"
+# With the fm feature the same code becomes Cartesian, the Further Maths app.
+[features]
+fm = []
 
 # No third-party libraries: only this project's own text-template macro.
 [dependencies]

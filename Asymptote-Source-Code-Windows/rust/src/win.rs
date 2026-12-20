@@ -1,5 +1,6 @@
 //! The window: a native Windows 11 frame with a translucent backdrop, holding the system's WebView2.
 //! The few Windows functions needed are declared here by hand, so no outside libraries are used.
+use crate::edition::NAME;
 use crate::json::J;
 use crate::server::Server;
 use std::ffi::c_void;
@@ -117,7 +118,7 @@ unsafe fn start_view() -> Result<(), i32> {
     let hr = f(null(), wide(&s.data.join("WebView").to_string_lossy()).as_ptr(), null_mut(), &ENV_DONE as *const _ as P); if hr < 0 { Err(hr) } else { Ok(()) }
 }
 /// Without WebView2 the app still works in the default browser while this message is open.
-unsafe fn fallback(hr: i32) { open_browser(); let t = wide(&format!("Asymptote has opened in your web browser, because Microsoft WebView2 could not start (code {:#x}).\n\nKeep this message open while you study. Choose OK when you have finished.", hr)); MessageBoxW(HWND.load(SeqCst), t.as_ptr(), wide("Asymptote").as_ptr(), 0x40); DestroyWindow(HWND.load(SeqCst)); }
+unsafe fn fallback(hr: i32) { open_browser(); let t = wide(&format!("{NAME} has opened in your web browser, because Microsoft WebView2 could not start (code {:#x}).\n\nKeep this message open while you study. Choose OK when you have finished.", hr)); MessageBoxW(HWND.load(SeqCst), t.as_ptr(), wide(NAME).as_ptr(), 0x40); DestroyWindow(HWND.load(SeqCst)); }
 unsafe fn open_browser() { ShellExecuteW(null_mut(), wide("open").as_ptr(), wide(&SERVER.get().unwrap().url()).as_ptr(), null(), null(), 1); }
 
 extern "system" fn wndproc(h: P, m: u32, w: usize, l: isize) -> isize {
@@ -142,12 +143,12 @@ extern "system" fn wndproc(h: P, m: u32, w: usize, l: isize) -> isize {
 /// Show the window and stay until it is closed. Only one copy runs per save folder.
 pub fn run(make: impl FnOnce() -> std::io::Result<Arc<Server>>, key: &str) {
     unsafe {
-        let class = wide(&format!("Asymptote.{key}")); CreateMutexW(null_mut(), 1, class.as_ptr()); if GetLastError() == 183 { let h = FindWindowW(class.as_ptr(), null()); if !h.is_null() { if IsIconic(h) != 0 { ShowWindow(h, 9); } SetForegroundWindow(h); } return; }
-        let s = match make() { Ok(s) => s, Err(e) => { MessageBoxW(null_mut(), wide(&format!("Asymptote could not start.\n\n{e}")).as_ptr(), wide("Asymptote").as_ptr(), 0x10); return; } }; let _ = SERVER.set(s.clone());
+        let class = wide(&format!("{NAME}.{key}")); CreateMutexW(null_mut(), 1, class.as_ptr()); if GetLastError() == 183 { let h = FindWindowW(class.as_ptr(), null()); if !h.is_null() { if IsIconic(h) != 0 { ShowWindow(h, 9); } SetForegroundWindow(h); } return; }
+        let s = match make() { Ok(s) => s, Err(e) => { MessageBoxW(null_mut(), wide(&format!("{NAME} could not start.\n\n{e}")).as_ptr(), wide(NAME).as_ptr(), 0x10); return; } }; let _ = SERVER.set(s.clone());
         SetProcessDpiAwarenessContext(-4); CoInitializeEx(null_mut(), 2); let inst = GetModuleHandleW(null()); let icon = LoadIconW(inst, 1 as *const u16);
         RegisterClassExW(&WndClass { size: std::mem::size_of::<WndClass>() as u32, style: 0, proc: wndproc, ce: 0, we: 0, inst, icon, cursor: LoadCursorW(null_mut(), 32512 as *const u16), brush: GetStockObject(4), menu: null(), name: class.as_ptr(), small: icon });
         let mut a = Rect::default(); SystemParametersInfoW(48, 0, &mut a as *mut _ as P, 0); let k = GetDpiForSystem().max(96) as i32; let (aw, ah) = (a.r - a.l, a.b - a.t); let (w, hh) = (aw.min((aw * 80 / 100).max(1180 * k / 96)), ah.min((ah * 88 / 100).max(760 * k / 96)));
-        let h = CreateWindowExW(0, class.as_ptr(), wide("Asymptote").as_ptr(), 0x00CF0000 | 0x02000000, a.l + (aw - w) / 2, a.t + (ah - hh) / 2, w, hh, null_mut(), null_mut(), inst, null_mut()); HWND.store(h, SeqCst); dress(h); SetTimer(h, 1, 8000, null_mut()); ShowWindow(h, 1); UpdateWindow(h);
+        let h = CreateWindowExW(0, class.as_ptr(), wide(NAME).as_ptr(), 0x00CF0000 | 0x02000000, a.l + (aw - w) / 2, a.t + (ah - hh) / 2, w, hh, null_mut(), null_mut(), inst, null_mut()); HWND.store(h, SeqCst); dress(h); SetTimer(h, 1, 8000, null_mut()); ShowWindow(h, 1); UpdateWindow(h);
         if let Err(hr) = start_view() { fallback(hr); }
         let mut m: Msg = std::mem::zeroed(); while GetMessageW(&mut m, null_mut(), 0, 0) > 0 { TranslateMessage(&m); DispatchMessageW(&m); } s.save();
     }
