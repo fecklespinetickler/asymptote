@@ -1,0 +1,2 @@
+/* Only in the web version: the page never scrolls as a whole, only the part inside it. */
+body { overflow:hidden; }

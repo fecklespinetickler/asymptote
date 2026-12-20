@@ -1,0 +1,27 @@
+[package]
+name = "asymptote"
+version = "1.4.0"
+edition = "2021"
+description = "A-level Maths trainer for Pearson Edexcel 9MA0 and 8MA0"
+
+# No third-party libraries: only this project's own text-template macro.
+[dependencies]
+macros = { path = "macros" }
+
+[workspace]
+members = ["macros", "web"]
+default-members = ["."]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true
+
+[profile.dev]
+opt-level = 1
+# For the question checks: quick to build and quick to run.
+[profile.quick]
+inherits = "dev"
+opt-level = 1
