@@ -1,4 +1,4 @@
-ASYMPTOTE 1.4.0, TURING
+ASYMPTOTE 1.4.1, TURING
 Edexcel AS and A-level Maths
 
 WINDOWS

@@ -13,7 +13,7 @@ use crate::view;
 /// Commands that need no saved state can run without waiting for it.
 pub fn pure(name: &str, a: &J) -> Option<J> {
     Some(match name {
-        "plot" => crate::graph::plot(a), "sci" => calc::sci(a), "dist" => calc::dist(a), "working" => obj! { "h" => view::working(a.get("s").s()) },
+        "plot" => crate::graph::plot(a), "sci" => calc::sci(a), "dist" => calc::dist(a), "calculus" => crate::cas::calculus(a), "polysolve" => crate::solve::polynomial(a), "solve" => crate::solve::equations(a), "working" => obj! { "h" => view::working(a.get("s").s()) },
         "preview" => { let t = crate::bank::find(a.get("tpl").s())?; let q = crate::bank::make(t, a.get("seed").n() as u32); obj! { "h" => q.parts.get(a.get("p").n() as usize).map_or(String::new(), |p| view::preview(p, a.get("v").s())) } }
         "brief" => a.get("texts").arr().iter().map(|t| crate::store::unpack(t.s()).map(|x| crate::store::brief(&x)).ok()).collect::<Vec<_>>().into(),
         "bgfn" => wave(a.get("s").s()),

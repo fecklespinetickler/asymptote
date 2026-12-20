@@ -1,6 +1,6 @@
 [package]
 name = "asymptote"
-version = "1.4.0"
+version = "1.4.1"
 edition = "2021"
 description = "A-level Maths trainer for Pearson Edexcel 9MA0 and 8MA0"
 

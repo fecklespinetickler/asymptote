@@ -4,3 +4,4 @@ mod engine;
 mod server;
 mod gauss;
 mod turing;
+mod algebra;

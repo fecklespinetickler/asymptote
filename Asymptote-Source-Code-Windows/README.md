@@ -1,6 +1,6 @@
 # Asymptote
 
-Trainer for Pearson Edexcel A-level (9MA0) and AS (8MA0) Mathematics, for Windows 11. This is version 1.4.0, Turing. Run `dist\Asymptote.exe`, or make the setup wizard with `release.ps1`.
+Trainer for Pearson Edexcel A-level (9MA0) and AS (8MA0) Mathematics, for Windows 11. This is version 1.4.1, Turing. Run `dist\Asymptote.exe`, or make the setup wizard with `release.ps1`.
 
 - All 45 chapters of the four textbooks, with 250 sections, key facts, worked examples and practice for each section.
 - The window uses Microsoft's WebView2 runtime, which comes with Windows 11. Without it, the app opens in your default browser instead.
@@ -91,6 +91,7 @@ Once accounts are on, the web version asks everyone to sign in. The Windows app 
 | `rust\src\game.rs` | Combos, daily quests, ranks, achievements, backgrounds |
 | `rust\src\graph.rs` | The grapher: reading lines, drawing curves, regions, tables, sliders, best fit, points of interest |
 | `rust\src\calc.rs`, `dia.rs` | Calculator, distributions and diagrams |
+| `rust\src\cas.rs`, `solve.rs` | Exact algebra: differentiating, integrating and solving |
 | `rust\src\state.rs`, `api.rs` | Progress and unlocks, and the commands the screens use |
 | `rust\src\store.rs`, `server.rs` | The save format, and saving, backups and recovery |
 | `rust\src\ai.rs` | Marking with Gemini: what to ask, and what the reply is worth |
@@ -98,7 +99,7 @@ Once accounts are on, the web version asks everyone to sign in. The Windows app 
 | `rust\src\rpc.rs` | Discord's status line |
 | `rust\src\win.rs` | The window: see-through backdrop, full screen, WebView2, encryption |
 | `rust\ui\app.js`, `style.css` | Screens: layout, colours, animation |
-| `rust\ui\board.js` | The maths board |
+| `rust\ui\board.js` | The maths board, and written answers with maths in them |
 | `rust\ui\graph.js`, `calc.js` | The grapher and the rest of the calculator |
 | `rust\ui\notes.js` | The notepad |
 | `rust\ui\motion.js` | Movement shared by every screen |

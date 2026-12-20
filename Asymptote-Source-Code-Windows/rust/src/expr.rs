@@ -13,7 +13,7 @@ impl F {
     fn name(self) -> &'static str { FNS.iter().find(|f| f.0 == self).unwrap().1 }
     fn trig(self) -> bool { matches!(self, Sin | Cos | Tan | Sec | Cosec | Cot) }
     fn arc(self) -> bool { matches!(self, Arcsin | Arccos | Arctan) }
-    fn at(self, x: f64) -> f64 {
+    pub fn at(self, x: f64) -> f64 {
         match self { Sin => x.sin(), Cos => x.cos(), Tan => x.tan(), Sec => 1.0 / x.cos(), Cosec => 1.0 / x.sin(), Cot => 1.0 / x.tan(), Arcsin => x.asin(), Arccos => x.acos(), Arctan => x.atan(), Ln => x.ln(), Log => x.log10(), Exp => x.exp(), Sqrt => x.sqrt(), Cbrt => x.cbrt(), Abs => x.abs(), Floor => x.floor() }
     }
 }
@@ -128,7 +128,7 @@ impl Env {
     pub fn set(&mut self, k: &str, x: f64) { match self.v.iter_mut().find(|e| e.0 == k) { Some(e) => e.1 = x, None => self.v.push((k.into(), x)) } }
 }
 /// Real powers, allowing odd roots of negatives when the power is a fraction.
-fn rpow(b: f64, e: f64) -> f64 {
+pub fn rpow(b: f64, e: f64) -> f64 {
     if b < 0.0 && !is_int(e) { for d in [3.0, 5.0, 7.0, 9.0] { let n: f64 = e * d; if (n - rnd(n)).abs() < 1e-9 { return if rnd(n) % 2.0 != 0.0 { -1.0 } else { 1.0 } * (-b).powf(e); } } return f64::NAN; }
     b.powf(e)
 }

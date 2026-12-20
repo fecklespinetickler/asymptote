@@ -1,7 +1,7 @@
 // The maths board: an answer is built as real maths (fractions, powers, roots) and handed on as the same
 // typed text the marking has always read, such as "(x+1)/2" or "√(3)". Typing that text works here too.
 'use strict';
-const FNAMES = ['arcsin', 'arccos', 'arctan', 'cosec', 'sin', 'cos', 'tan', 'sec', 'cot', 'log', 'exp', 'ln'], JOIN = ['or', 'and'], SHORT = ['so', 'if', 'at', 'is', 'as', 'to', 'of', 'in', 'by', 'we', 'or', 'be', 'it', 'my', 'no', 'on'];
+const FNAMES = ['arcsin', 'arccos', 'arctan', 'cosec', 'sin', 'cos', 'tan', 'sec', 'cot', 'log', 'exp', 'ln'], JOIN = ['or', 'and'], SHORT = ['so', 'if', 'at', 'is', 'as', 'to', 'of', 'in', 'by', 'we', 'or', 'be', 'it', 'my', 'no', 'on', 'did', 'due', 'day'];
 const LETTER = /^[A-Za-z]$/, DIGIT = /^[\d.]$/, OPS2 = '+-=<>≤≥±,⇒∴'; let mfId = 0;
 /** Functions the student has defined in the grapher, so that 1/f(x) is read as one over all of f(x). */
 const MINE = new Set();
@@ -56,7 +56,7 @@ function closes(n, a) { let d = 0; for (let j = a; j < n.length; j++) { if (n[j]
 function groups(n, words) {
   const o = []; for (let i = 0; i < n.length;) {
     if (!LETTER.test(n[i].c || '')) { o.push({ a: i, b: ++i }); continue; } let e = i; while (e < n.length && LETTER.test(n[e].c || '')) e++; const w = n.slice(i, e).map(x => x.c).join('');
-    const F = words === 'g' ? GNAMES : FNAMES, f = F.find(f => w.startsWith(f)); if (words === true && !f && (w.length > 3 || SHORT.includes(w) || (w.length === 3 && /[aeiou]/.test(w) && !/^d|xy/.test(w)))) { o.push({ a: i, b: e, t: 'word' }); i = e; continue; }
+    const F = words === 'g' ? GNAMES : FNAMES, f = F.find(f => w.startsWith(f)), low = w.toLowerCase(), rest = f ? w.slice(f.length) : ''; if (words === true && (f ? (rest.length > 2 && /[aeiou]/.test(rest) && !F.some(f => rest.includes(f))) || low === 'since' : w.length > 3 || SHORT.includes(low) || (w.length === 3 && /[aeiou]/.test(w) && !/^d|xy/.test(w)))) { o.push({ a: i, b: e, t: 'word' }); i = e; continue; }
     while (i < e) { const s = n.slice(i, e).map(x => x.c).join(''), g = F.find(f => s.startsWith(f)), j = !words && JOIN.find(f => s.startsWith(f)); const l = (g || j || ' ').length; o.push({ a: i, b: i + l, t: g ? 'fn' : j ? 'join' : '' }); i += l; }
   } return o;
 }
@@ -218,3 +218,75 @@ function drawKeys(f) {
 keys.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('button'); if (!b || !kbFor) return; const d = b.dataset; if (d.tab) { kbTab = +d.tab; drawKeys(kbFor); } else if ('full' in d) { kbFull = !kbFull; drawKeys(kbFor); } else { if (d.k === '()') { kbFor.focus(); const h = kbFor.from != null; kbFor.type('('); if (!h) { kbFor.ins(chr(')')); kbFor.p--; } kbFor.changed(); } else kbFor.press(d.k); sfx('key'); } });
 /** Show the keys under a line. `after`: the element they go below. */
 function keysAt(f, after) { if (kbFor !== f || !keys.isConnected) drawKeys(f); if (after.nextElementSibling !== keys) after.after(keys); }
+
+// ---------------------------------------------------------------- sentences with maths in them
+/** A written answer is kept as plain text, with each piece of maths between dollar signs: "so $x^2>0$". A real dollar sign is kept as \$. */
+const PIECE = /\\\$|\$([^$\n]+)\$/g, ZW = /\u200b/g;
+const chipMath = m => m.trim() ? `<math>${drawMaths(readMaths(m, true), null, true)}</math>` : '<span class="mf-h">maths</span>';
+function pieces(s, words, chip) { let o = '', at = 0; for (const m of s.matchAll(PIECE)) { o += words(s.slice(at, m.index)) + (m[1] === undefined ? '$' : chip(m[1])); at = m.index + m[0].length; } return o + words(s.slice(at)); }
+const proseHTML = s => pieces(s, esc, m => `<span class="chip">${chipMath(m)}</span>`);
+const isChip = n => n?.nodeType === 1 && n.classList.contains('chip');
+/** A box for a written answer: ordinary typing over as many lines as you like, with maths put into the sentence. */
+class Writer {
+  constructor(raw, hint) {
+    this.raw = raw; this.past = []; this.next = []; this.at = null; this.stamp = 0; const e = this.el = document.createElement('div'); e.className = 'wr';
+    e.innerHTML = `<div class="wr-e" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your answer" spellcheck="true" data-ph="${esc(hint)}"></div><div class="wr-b"><button type="button" class="sub" title="Put maths in your answer (Ctrl+M)">${mk('<msqrt><mi>x</mi></msqrt>')} Add maths</button><span class="cap">or press Ctrl+M</span></div><div class="wr-m" hidden></div>`; [this.e, this.bar, this.panel] = e.children; const b = this.bar.firstChild;
+    b.addEventListener('pointerdown', x => x.preventDefault()); b.addEventListener('click', () => this.maths());
+    this.e.addEventListener('beforeinput', x => this.before(x)); this.e.addEventListener('input', () => this.store()); this.e.addEventListener('keydown', x => this.key(x));
+    this.e.addEventListener('pointerdown', x => { if (x.target.closest('.chip')) x.preventDefault(); }); this.e.addEventListener('click', x => { const c = x.target.closest('.chip'); if (c) this.maths(c); });
+    for (const k of ['copy', 'cut']) this.e.addEventListener(k, x => { const s = getSelection(); if (s.isCollapsed) return; x.preventDefault(); x.clipboardData.setData('text/plain', this.read(s.getRangeAt(0).cloneContents())); if (k === 'cut') { this.at = this.pos(); s.getRangeAt(0).deleteContents(); this.store(); } });
+    this.panel.addEventListener('keydown', x => { if (x.key === 'Escape') { x.stopPropagation(); this.done(true); } });
+    e.addEventListener('focusout', () => setTimeout(() => { if (this.chip && document.hasFocus() && !e.contains(document.activeElement)) this.done(false); }));
+    this.set(raw.value);
+  }
+  set(s) { this.done(false); this.e.innerHTML = pieces(s, esc, m => `\u200b<span class="chip" contenteditable="false" data-m="${esc(m)}">${chipMath(m)}</span>\u200b`) + (s.endsWith('\n') ? '\n' : ''); this.look(); }
+  look() { this.e.classList.toggle('empty', !this.e.querySelector('.chip') && !this.e.textContent.replace(ZW, '')); }
+  focus() { this.e.focus({ preventScroll: true }); if (!this.mine()) this.place(1e9); }
+  /** What has been written, as text. */
+  read(root = this.e) {
+    let o = ''; const go = n => { for (const c of n.childNodes) if (c.nodeType === 3) o += c.data.replace(ZW, '').replace(/\u00a0/g, ' ').replace(/\$/g, '\\$'); else if (isChip(c)) { const m = c.dataset.m.trim(); if (m) o += `$${m}$`; } else if (c.nodeName === 'BR') o += '\n'; else { if (/^(DIV|P)$/.test(c.nodeName) && o && !o.endsWith('\n')) o += '\n'; go(c); } }; go(root); return o;
+  }
+  /** Save it. Quick typing is undone together; `same` is more of the change before. */
+  store(same = false) {
+    this.look(); const t = this.read().replace(/\s+$/, ''), old = this.raw.value, now = Date.now(); if (t === old) return; if (!same && (now - this.stamp > 700 || !this.past.length || this.cut)) { this.cut = false; this.past.push([old, this.at ?? 0]); if (this.past.length > 200) this.past.shift(); } this.next = []; if (!same) this.stamp = now; this.raw.value = t; tell(this.raw);
+  }
+  undo(a, b) { if (!a.length) return; this.done(false); const [t, c] = a.pop(); b.push([this.raw.value, this.pos()]); this.raw.value = t; this.set(t); this.focus(); this.place(c); this.stamp = 0; tell(this.raw); }
+
+  // ---- where the cursor is, counted in letters, line breaks and pieces of maths
+  mine() { const s = getSelection(); return s.rangeCount && this.e.contains(s.anchorNode) ? s.getRangeAt(0) : null; }
+  pos() { const r = this.mine(); if (!r) return this.at; const q = document.createRange(); q.setStart(this.e, 0); q.setEnd(r.startContainer, r.startOffset); let k = 0; const go = n => { for (const c of n.childNodes) if (c.nodeType === 3) k += c.data.replace(ZW, '').length; else if (isChip(c) || c.nodeName === 'BR') k++; else go(c); }; go(q.cloneContents()); return k; }
+  place(k) {
+    const r = document.createRange(); r.selectNodeContents(this.e); r.collapse(false); const go = n => { for (const c of n.childNodes) { if (c.nodeType === 3) { const l = c.data.replace(ZW, '').length; if (k <= l && l) { let i = 0; while (k || c.data[i] === '\u200b') { if (c.data[i] !== '\u200b') k--; i++; } r.setStart(c, i); return true; } k -= l; } else if (isChip(c) || c.nodeName === 'BR') { if (!k) { r.setStartBefore(c); return true; } k--; } else if (go(c)) return true; } }; go(this.e); r.collapse(true); this.to(r);
+  }
+  to(r) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  after(n) { let t = n.nextSibling; if (t?.nodeType !== 3 || t.data[0] !== '\u200b') { t = document.createTextNode('\u200b'); n.after(t); } const r = document.createRange(); r.setStart(t, 1); r.collapse(true); this.to(r); }
+  /** The piece of maths right beside the cursor, if there is one. */
+  beside(d) { const s = getSelection(); if (!s.isCollapsed || !this.mine()) return null; let n = s.anchorNode, o = s.anchorOffset; const go = n => d < 0 ? n.previousSibling : n.nextSibling; if (n.nodeType === 3) { if ((d < 0 ? n.data.slice(0, o) : n.data.slice(o)).replace(ZW, '')) return null; n = go(n); } else n = n.childNodes[d < 0 ? o - 1 : o]; while (n?.nodeType === 3 && !n.data.replace(ZW, '')) n = go(n); return isChip(n) ? n : null; }
+
+  // ---- typing
+  before(e) {
+    const t = e.inputType; this.at = this.pos(); if (t !== this.kind || /\s/.test(e.data || '')) this.cut = true; /* undo goes back a word at a time */ this.kind = t; const stop = f => { e.preventDefault(); f?.(); };
+    if (t === 'insertParagraph' || t === 'insertLineBreak') stop(() => this.put('\n')); else if (t === 'insertFromPaste' || t === 'insertFromDrop') stop(() => this.put((e.dataTransfer?.getData('text/plain') || e.data || '').replace(/\r\n?/g, '\n'))); else if (t.startsWith('format')) stop(); else if (t === 'historyUndo') stop(() => this.undo(this.past, this.next)); else if (t === 'historyRedo') stop(() => this.undo(this.next, this.past));
+    else if (/^delete(Content|Word)(Back|For)ward$/.test(t)) { const c = this.beside(t.includes('Back') ? -1 : 1); if (c) stop(() => { this.after(c); c.remove(); this.store(); }); }
+  }
+  put(s) {
+    const r = this.mine(); if (!r) return; r.deleteContents(); const d = document.createElement('template'); d.innerHTML = pieces(s, esc, m => `\u200b<span class="chip" contenteditable="false" data-m="${esc(m)}">${chipMath(m)}</span>\u200b`); const last = d.content.lastChild; if (!last) return this.store(); r.insertNode(d.content); r.setStartAfter(last); r.collapse(true);
+    const q = document.createRange(); q.selectNodeContents(this.e); q.setStart(r.startContainer, r.startOffset); if (s.endsWith('\n') && !q.toString().replace(ZW, '') && !q.cloneContents().querySelector('.chip')) { const t = document.createTextNode('\n'); r.insertNode(t); r.setStart(t, 0); } /* a line with nothing on it yet still has to show */ r.collapse(true); this.to(r); this.store(); this.see(r);
+  }
+  see(r) { const b = r.getClientRects()[0] || r.startContainer.parentElement?.getBoundingClientRect(), v = this.e.getBoundingClientRect(); if (b && b.bottom > v.bottom - 6) this.e.scrollTop += b.bottom - v.bottom + 12; }
+  key(e) {
+    const c = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.key.toLowerCase(), go = f => { e.preventDefault(); f(); };
+    if (c && k === 'm') go(() => this.maths(this.beside(-1) || this.beside(1))); else if (c && k === 'enter') go(() => onward(this.raw)); else if (c && (k === 'y' || (k === 'z' && e.shiftKey))) go(() => this.undo(this.next, this.past)); else if (c && k === 'z') go(() => this.undo(this.past, this.next));
+    else if (!c && !e.shiftKey && !e.altKey && (k === 'arrowleft' || k === 'arrowright')) { const d = k === 'arrowleft' ? -1 : 1, n = this.beside(d); if (n) go(() => { if (d > 0) return this.after(n); const r = document.createRange(); r.setStartBefore(n); r.collapse(true); this.to(r); }); }
+  }
+
+  // ---- maths
+  /** Open a piece of maths to work on, or put a new one in at the cursor. Words that are selected become maths. */
+  maths(chip) {
+    if (chip && chip === this.chip) return this.f.focus(); this.done(false);
+    if (!chip) { this.focus(); this.at = this.pos(); const r = this.mine(), s = this.read(r.cloneContents()).replace(/\\?\$/g, '').trim(); if (s.includes('\n') || s.length > 120) r.collapse(false); else r.deleteContents(); chip = document.createElement('span'); chip.className = 'chip'; chip.contentEditable = 'false'; chip.dataset.m = r.collapsed && s.length <= 120 && !s.includes('\n') ? s : ''; chip.innerHTML = chipMath(chip.dataset.m); r.insertNode(chip); chip.before('\u200b'); chip.after('\u200b'); this.look(); } else this.at = this.pos();
+    this.stamp = 0; this.store(); this.chip = chip; this.first = !chip.dataset.m; chip.classList.add('on'); this.panel.hidden = false; this.panel.innerHTML = `<div class="wr-l"><i></i><button type="button" class="go">Done</button></div>`; const L = this.panel.firstChild, b = L.lastChild; b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => this.done(true));
+    const f = this.f = new MathField({ value: chip.dataset.m, words: true, label: 'Maths in your answer', hint: 'Maths goes here', enter: () => this.done(true), focus: f => keysFor(f, L), change: v => { if (!this.chip) return; this.chip.dataset.m = v.replace(/\$/g, ''); this.chip.innerHTML = chipMath(this.chip.dataset.m); this.store(!this.first); this.first = false; } }); L.firstChild.replaceWith(f.el); f.draw(); f.focus();
+  }
+  done(back) { const c = this.chip; if (!c) return; this.f.tidy(); this.chip = null; c.classList.remove('on'); if (back) { this.e.focus({ preventScroll: true }); this.after(c); } this.panel.hidden = true; this.panel.innerHTML = ''; this.stamp = 0; if (!c.dataset.m.trim()) { c.remove(); this.store(true); } this.look(); }
+}

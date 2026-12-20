@@ -84,11 +84,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#modal').hidden) { const f = document.activeElement; if (view === 'calc' && f.closest('.gr')) return f.blur(); if (!$('#dock').hidden && $('#dock').contains(document.activeElement)) return dock(false); if (document.body.classList.contains('focus')) return ACT.focus(); if (view !== 'title' && !BARE.includes(view) && view !== 'quiz') return go('title'); }
   if (e.key === 'F11' && !shell.win?.web) { e.preventDefault(); return ACT.focus(); }
   if (view === 'title' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const b = $$('.menu button'), i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus(); sfx('tap'); }
-  if (e.key === 'Enter' && e.target.matches('main [data-p]:not([type=radio])')) { e.preventDefault(); onward(e.target); }
+  if (e.key === 'Enter' && e.target.matches('main input[data-p]:not([type=radio])')) { e.preventDefault(); onward(e.target); }
 });
 ACT.nav = v => go(v);
 /** Enter goes to the next empty answer, or presses the main button. */
-function onward(t) { const all = $$('main input[data-p]:not([type=radio]):not([readonly])'), n = all[all.indexOf(t) + 1], b = $('[data-enter]'); if (n && (!b || !n.value)) (n._mf || n).focus(); else b?.click(); }
+function onward(t) { const all = $$('main [data-p]:not([type=radio]):not([readonly])'), n = all[all.indexOf(t) + 1], b = $('[data-enter]'); if (n && (!b || !n.value)) (n._mf || n).focus(); else b?.click(); }
 
 // the calculator can sit beside a question or fill its own page
 const getCalc = () => calc ||= new Calculator();
@@ -108,7 +108,10 @@ function qHTML(z, o = {}) {
 function field(p, i, k, ro) {
   const id = `data-i="${i}" data-p="${k}"`;
   if (p.kind === 'mc') return `<div class="opts" role="radiogroup">${p.opts.map((t, n) => `<label class="opt"><input type="radio" name="o${i}-${k}" value="${n}" ${id}${p.v === String(n) ? ' checked' : ''}${ro ? ' disabled' : ''}><b>${'ABCDE'[n]}</b><span>${t}</span></label>`).join('')}</div>`;
-  if (p.kind === 'written') return `<textarea rows="4" ${id} aria-label="Your answer" placeholder="${Gemini.on ? 'Write your reasoning. Gemini will mark it, and you can change the mark.' : 'Write your reasoning. You will mark it yourself against the mark scheme.'}"${ro ? ' readonly' : ''}>${esc(p.v)}</textarea>`;
+  if (p.kind === 'written') {
+    const hint = Gemini.on ? 'Write your reasoning. Gemini will mark it, and you can change the mark.' : 'Write your reasoning. You will mark it yourself against the mark scheme.', box = more => `<textarea rows="5" ${id} aria-label="Your answer" placeholder="${hint}" ${more}>\n${esc(p.v)}</textarea>`;
+    return ro ? box('hidden readonly') + `<div class="wr-ro">${p.v.trim() ? proseHTML(p.v) : '<span class="mf-h">No answer</span>'}</div>` : shell.board ? box('hidden') + `<div class="wr-at" data-hint="${hint}"></div>` : box('');
+  }
   if (shell.board) return `<div class="line">${p.pre || ''}<input hidden ${id} value="${esc(p.v)}"${ro ? ' readonly' : ''}>${ro ? `<div class="mf ro"><span class="mf-v">${p.v ? `<math>${drawMaths(readMaths(p.v), null)}</math>` : '<span class="mf-h">No answer</span>'}</span></div>` : `<div class="mf-at" data-kind="${p.ak}" data-vs="${esc(p.vs.join(' '))}" data-hint="${esc(p.hint)}"></div>`}${p.unit ? `<span>${esc(p.unit)}</span>` : ''}</div><div class="prev" aria-live="polite">${ro ? '' : trouble(p.pv, p.v)}</div>`;
   return `<div class="line">${p.pre || ''}<input ${id} value="${esc(p.v)}" aria-label="Answer" placeholder="${esc(p.hint)}" autocomplete="off" autocapitalize="off" spellcheck="false"${ro ? ' readonly' : ''}>${p.unit ? `<span>${esc(p.unit)}</span>` : ''}</div><div class="prev" aria-live="polite">${p.pv}</div>`;
 }
@@ -120,6 +123,7 @@ function keysFor(f, after) { const y = f.el.getBoundingClientRect().top; keysAt(
 /** Put a maths board wherever a screen has left a place for one. */
 function mount(m) {
   for (const d of $$('.mf-at', m)) { const raw = d.parentElement.querySelector('[data-p]'), f = new MathField({ value: raw.value, kind: d.dataset.kind, vars: d.dataset.vs.split(' ').filter(Boolean), hint: d.dataset.hint, change: v => { raw.value = v; tell(raw); }, enter: () => onward(raw), focus: f => keysFor(f, raw.parentElement) }); raw._mf = f; d.replaceWith(f.el); f.draw(); }
+  for (const d of $$('.wr-at', m)) { const raw = d.previousElementSibling, w = new Writer(raw, d.dataset.hint); raw._mf = w; d.replaceWith(w.el); }
   for (const t of $$('.wk-b.board > textarea', m)) boardLines(t);
 }
 /** Working on the board: one line of maths for each line of text. */
@@ -462,6 +466,9 @@ ACT.pfpFile = async () => { const [f] = await chooseFile('image/png,image/jpeg,i
 
 // ---------------------------------------------------------------- update log
 const LOG = [
+  { v: '1.4.1', name: 'Turing', who: 'A small update to the Turing release.', when: 'December 2026', list: [
+    ['Calculator', ['A Calculus tab differentiates and integrates, with exact answers, gradients, tangents, normals and limits.', 'A Solve tab finds the roots of polynomials up to x⁶, solves equations of any kind, and solves simultaneous equations.']],
+    ['Written answers', ['Enter now starts a new line, so an answer can run over as many lines as you need.', 'Maths can go inside a sentence: choose Add maths, or press Ctrl+M.']]] },
   { v: '1.4.0', name: 'Turing', who: 'Alan Turing imagined a machine with a tape that could compute anything computable, and then helped to build real ones.', when: 'December 2026', list: [
     ['Friends', ['Add friends with a code. Each friendship gets a shared quest every week.', 'Parties of up to six, with a bigger quest and a chat.', 'Boosts give a friend half as much XP again on ten questions. Encouragement pops up while they work.', 'Chat with friends and your party. Remove, block or report anyone.']],
     ['Marking', ['Answers can be written many more ways. A list like “x = 1, x = 2”, a pair in brackets or “1 and 2” are all the same answer.', 'Coordinates can name their letters, in any order. Units, mixed numbers, percentages, set notation and interval notation are understood.']],
