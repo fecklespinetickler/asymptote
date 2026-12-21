@@ -5,8 +5,8 @@ const Board = {
   path: w => `board/${ED.id}-${w}`,
   /** Send this week's XP. Now and then while studying, and at once when the board is opened. */
   async push(now) {
-    if (!this.on || document.body.classList.contains('exam')) return; const c = await api('card'), w = c.week.w, p = shell.pfp, xp = Math.min(60000, Math.round(c.week.xp || 0)), row = { name: shell.soc.nick, pfp: JSON.stringify(p && p.k !== 'pic' ? p : { k: 'set', id: 'limit' }), sym: c.sym, level: c.level, streak: c.streak, xp }, key = JSON.stringify([w, row]), age = Date.now() - this.at;
-    if (!xp || key === this.was || age < (now ? 11000 : 5 * MIN)) return; const old = this.was ? [] : [1, 2, 3, 4].map(n => Social.drop(`${this.path(w - n)}/rows/${this.me()}`)); await Cloud.commit([Social.put(`${this.path(w)}/rows/${this.me()}`, row), ...old]); this.was = key; this.at = Date.now();
+    if (!this.on || Cloud.erasing || document.body.classList.contains('exam')) return; const c = await api('card'), w = c.week.w, p = shell.pfp, xp = Math.min(60000, Math.round(c.week.xp || 0)), row = { name: shell.soc.nick, pfp: JSON.stringify(p && p.k !== 'pic' ? p : { k: 'set', id: 'limit' }), sym: c.sym, level: c.level, streak: c.streak, xp }, key = JSON.stringify([w, row]), age = Date.now() - this.at;
+    if (!xp || key === this.was || age < (now ? 11000 : 5 * MIN)) return; const old = this.was ? [] : [1, 2, 3, 4].map(n => Social.drop(`${this.path(w - n)}/rows/${this.me()}`)); const last = this.at; this.at = Date.now(); try { await Cloud.commit([Social.put(`${this.path(w)}/rows/${this.me()}`, row), ...old]); this.was = key; } catch (e) { this.at = last; throw e; }
   },
   async load() {
     const { w } = await api('ranks'); if (this.week === w && Date.now() - this.got < 30000) return; const hide = new Set((await Social.loadBlocked().catch(() => [])).map(b => b.id));
@@ -48,6 +48,6 @@ V.leaders = async () => {
 CHG.lbwho = async v => { lbWho = v; await again(); keep('lbwho', v); }; CHG.lbby = async v => { lbBy = v; await again(); keep('lbby', v); };
 const nick = async (title, yes) => { const n = await askFor(title, 'Other students will see this, so use something that does not give away who you are.', 'Nickname', yes, 24, shell.soc.nick || ''); if (n) await api('soc', { k: 'nick', v: n }); return !!n; };
 ACT.lbJoin = tryIt(async () => { if (!await nick('Choose a nickname', 'Join')) return; await api('soc', { k: 'all', v: true }); Board.got = 0; sfx('unlock'); await again(); }, needsRules);
-ACT.lbName = tryIt(async () => { if (!await nick('Change your nickname', 'Use it')) return; Board.got = Board.at = 0; await again(); }, needsRules);
+ACT.lbName = tryIt(async () => { if (!await nick('Change your nickname', 'Use it')) return; const rest = () => Board.at + 11050 - Date.now(); if (rest() > 0) toast('The board will show your new nickname in a few seconds.'); while (rest() > 0) await wait(rest()); Board.got = 0; if (view === 'leaders') await again(); }, needsRules); // the database takes one change every ten seconds
 ACT.lbLeave = tryIt(async () => { if (!await ask('Leave the board?', 'Your row is removed now. Your own weeks stay here.', 'Leave')) return; await Board.clear(); await api('soc', { k: 'all', v: false }); await again(); }, needsRules);
 ACT.lbMore = tryIt(async u => { const r = Board.rows.find(x => x.id === u), v = await choose(esc(r.name), [['hide', 'Hide and block'], ['report', 'Report this nickname']]); if (v === 'hide') { await Social.block(u, r.name); Board.got = 0; await again(); } if (v === 'report') { await Social.report(u, 'Leaderboard nickname', r.name); toast('Report sent.'); } });

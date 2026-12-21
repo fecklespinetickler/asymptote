@@ -89,7 +89,9 @@ const Cloud = {
   },
   async gone(words) { this.s = null; this.token = ''; this.state = ''; Gemini.key = Gemini.from = ''; await api('secret', { k: 'session', v: null }); await api('profile', { uid: '' }); await Gemini.load(); Social.forget(); swapped(words); },
   async leave() { await this.sync(); await this.gone('Signed out.'); },
-  async erase() { const idToken = await this.pass(), me = `saves/${this.s.uid}`; await Board.clear().catch(e => { if (e.message !== 'refused') throw e; }); await Social.wipe(); await this.commit([{ delete: `${this.base}/${me}/private/keys` }]); for (const at of [me + '/editions/fm', me]) for (let n = 0; n < 50; n++) { const l = (await this.get(`${at}/parts?pageSize=100&mask.fieldPaths=none`))?.documents || []; await this.commit([...l.map(x => ({ delete: x.name })), { delete: `${this.base}/${at}` }]); if (l.length < 100) break; } await this.auth('delete', { idToken }); await this.gone('Your account and everything it kept online are deleted.'); },
+  /** Delete the account. Nothing is sent while this runs, so nothing deleted can be written back. */
+  async erase() { this.erasing = true; try { await Promise.all([this.busy, Social.busy].map(p => p?.catch(() => { }))); await this.wipe(); } finally { this.erasing = false; } },
+  async wipe() { const idToken = await this.pass(), me = `saves/${this.s.uid}`; await Board.clear().catch(e => { if (e.message !== 'refused') throw e; }); await Social.wipe(); await this.commit([{ delete: `${this.base}/${me}/private/keys` }]); for (const at of [me + '/editions/fm', me]) for (let n = 0; n < 50; n++) { const l = (await this.get(`${at}/parts?pageSize=100&mask.fieldPaths=none`))?.documents || []; await this.commit([...l.map(x => ({ delete: x.name })), { delete: `${this.base}/${at}` }]); if (l.length < 100) break; } await this.auth('delete', { idToken }); await this.gone('Your account and everything it kept online are deleted.'); },
 
   async get(path) { const r = await reach(`${this.root}/${path}`, { headers: { Authorization: 'Bearer ' + await this.pass() } }); if (r.status === 404) return null; if (r.status !== 200) throw new Error(r.status === 403 || r.status === 401 ? 'refused' : 'offline'); return r.j; },
   /** Documents that match a question, as plain values. `at` is the document they sit under. */
@@ -106,7 +108,7 @@ const Cloud = {
   },
   async pull(h) { await api('import', { text: await this.text(h) }); const { rev } = await api('export'); this.s.time = h.time; this.s.rev = rev; await this.keep(); },
   /** Make both sides the same. Changes on one side only are copied across; if both changed, the student chooses. */
-  sync() { if (!this.s || (document.body.classList.contains('exam') && !document.hidden)) return Promise.resolve(); return this.busy ||= this.even().finally(() => { this.busy = null; }); },
+  sync() { if (!this.s || this.erasing || (document.body.classList.contains('exam') && !document.hidden)) return Promise.resolve(); return this.busy ||= this.even().finally(() => { this.busy = null; }); },
   async even() {
     const me = this.s; try {
       this.say('Syncing'); await api('saved'); const h = await this.head(), here = shell.rev !== me.rev; if (this.s !== me) return;

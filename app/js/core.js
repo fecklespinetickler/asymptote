@@ -61,7 +61,9 @@ function showTune() {
 }
 ACT.music = async () => { await api('set', { k: 'music', v: !shell.music }); if (view === 'settings') again(); };
 /** Focus mode: full screen, nothing around the work, and no music. Esc or the button leaves it. */
-ACT.focus = async (_, b, e, on = !document.body.classList.contains('focus')) => { document.body.classList.toggle('focus', on); music.tune(); Scene.calm(); try { if (shell.win.web) { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } else await api('full', { on }); } catch { } setTimeout(() => { pill(); fitPads(); }, 300); };
+ACT.focus = async (_, b, e, on = !document.body.classList.contains('focus')) => { document.body.classList.toggle('focus', on); music.tune(); Scene.calm(); try { if (shell.win.web) { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } else await api('full', { on: on || document.body.classList.contains('full') }); } catch { } setTimeout(() => { pill(); fitPads(); }, 300); };
+/** F11 in the Windows app: full screen and nothing more. In focus mode it leaves both. */
+async function fullScreen() { const b = document.body.classList; if (b.contains('focus')) { b.remove('full'); return ACT.focus(); } await api('full', { on: b.toggle('full') }); setTimeout(() => { pill(); fitPads(); }, 300); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('focus')) ACT.focus('', null, null, false); });
 function pill() { const cur = HOME[view] || view, n = $('#nav'); if (!n.children.length) n.innerHTML = NAV.map(([k, t, s]) => `<button data-act="nav" data-arg="${k}" title="${t}">${ic(k)}<span>${s || t}</span></button>`).join('') + '<i class="pill"></i>'; Social.badge(); for (const b of $$('button', n)) if (b.dataset.arg === cur) { b.setAttribute('aria-current', 'page'); const p = $('.pill', n).style; p.setProperty('--nx', b.offsetLeft + 'px'); p.setProperty('--ny', b.offsetTop + 'px'); p.setProperty('--nw', b.offsetWidth + 'px'); p.setProperty('--nh', b.offsetHeight + 'px'); } else b.removeAttribute('aria-current'); }
 /** Show a screen. `how` is the motion: '' for a new page, 'next' within a sequence, 'upd' for the same page. */
@@ -78,7 +80,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.dataset.chg
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'g') { e.preventDefault(); ACT.calc(); return; } if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'j') { e.preventDefault(); ACT.notes(); return; }
   if (e.key === 'Escape' && $('#modal').hidden) { const f = document.activeElement; if (view === 'calc' && f.closest('.gr')) return f.blur(); if (!$('#dock').hidden && $('#dock').contains(document.activeElement)) return dock(false); if (document.body.classList.contains('focus')) return ACT.focus(); if (view !== 'title' && !BARE.includes(view) && view !== 'quiz') return go('title'); }
-  if (e.key === 'F11' && !shell.win?.web) { e.preventDefault(); return ACT.focus(); }
+  if (e.key === 'F11' && !shell.win?.web) { e.preventDefault(); if (!e.repeat) fullScreen(); return; }
   if (view === 'title' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const b = $$('.menu button'), i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus(); sfx('tap'); }
   if (e.key === 'Enter' && e.target.matches('main input[data-p]:not([type=radio])')) { e.preventDefault(); onward(e.target); }
 });
