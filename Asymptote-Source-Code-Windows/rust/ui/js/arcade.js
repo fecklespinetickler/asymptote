@@ -46,10 +46,10 @@ const PLAY = {
     }; next();
   },
   tf(d) {
-    const g = G; let run = 0; const ask1 = () => { const x = d[g.at % d.length]; stage(`<div class="card tfc"><p>${x.h}</p></div><div class="tfb"><button data-v="1">${ic('ok')}True</button><button data-v="">${ic('no')}False</button></div><p class="cap gtip">You can use the left and right arrow keys.</p>`); $('.tfb').onclick = e => { const b = e.target.closest('button'); if (b) hit(!!b.dataset.v); }; };
-    const hit = v => { if (!inGame(g)) return; const x = d[g.at], ok = x.ok === v; g.at++; g.log.push([x, ok]); run = ok ? run + 1 : 0; if (ok) g.right++; sfx(ok ? 'right' : 'wrong', Math.min(run, 9)); score(ok ? 40 + Math.min(run, 6) * 5 : -40); $('.tfc').classList.add(ok ? 'ok' : 'no'); if (g.at >= d.length) return end(); setTimeout(() => inGame(g) && ask1(), ok ? 170 : 420); };
+    const g = G; let run = 0, shut = true; const ask1 = () => { shut = false; const x = d[g.at % d.length]; stage(`<div class="card tfc"><p>${x.h}</p></div><div class="tfb"><button data-v="1">${ic('ok')}True</button><button data-v="">${ic('no')}False</button></div><p class="cap gtip">You can use the left and right arrow keys.</p>`); $('.tfb').onclick = e => { const b = e.target.closest('button'); if (b) hit(!!b.dataset.v); }; };
+    const hit = v => { if (shut || !inGame(g)) return; shut = true; const x = d[g.at], ok = x.ok === v; g.at++; g.log.push([x, ok]); run = ok ? run + 1 : 0; if (ok) g.right++; sfx(ok ? 'right' : 'wrong', Math.min(run, 9)); score(ok ? 40 + Math.min(run, 6) * 5 : -40); $('.tfc').classList.add(ok ? 'ok' : 'no'); if (g.at >= d.length) return end(); setTimeout(() => inGame(g) && ask1(), ok ? 170 : 420); };
     const end = () => { const bad = g.log.filter(l => !l[1]); over(`${g.right} right out of ${g.log.length}.`, bad.length ? `<section class="card"><h2>Worth another look</h2><ul class="tfl">${bad.map(([x]) => `<li><div>${x.h}</div><p class="soft"><b>${x.ok ? 'True' : 'False'}.</b> ${x.why}</p></li>`).join('')}</ul></section>` : ''); };
-    g.key = e => { if (e.key === 'ArrowLeft') hit(true); else if (e.key === 'ArrowRight') hit(false); else return; e.preventDefault(); }; clock(60, end); ask1();
+    g.key = e => { if (e.repeat) return; if (e.key === 'ArrowLeft') hit(true); else if (e.key === 'ArrowRight') hit(false); else return; e.preventDefault(); }; clock(60, end); ask1();
   },
   curve(d) {
     const g = G, next = () => { if (!inGame(g)) return; const x = d[g.at]; if (!x) return over(`${g.right} of ${d.length} curves matched.`); const t0 = performance.now(); say(`${g.at + 1} of ${d.length}`); stage(`<div class="card gfig">${plotSVG(x.pts)}</div><div class="opts4">${x.opts.map((h, i) => `<button data-i="${i}">${h}</button>`).join('')}</div>`);

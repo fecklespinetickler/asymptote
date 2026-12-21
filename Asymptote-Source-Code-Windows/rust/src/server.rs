@@ -46,10 +46,11 @@ fn enter(dir: &Path) -> std::io::Result<(App, f64)> {
 }
 /// The wizard's file as text. Windows writes accents in its own alphabet, whose numbers for them are the same as Unicode's.
 fn plain(b: Vec<u8>) -> String { String::from_utf8(b).unwrap_or_else(|e| e.into_bytes().iter().map(|b| *b as char).collect()) }
-/// What was picked in the setup wizard. Used once: only while it is newer than the save.
+/// What was picked in the setup wizard. Used only when there is no save yet: an update writes the wizard's
+/// defaults again, and must not change what the student set since.
 pub fn choices(app: &mut App, ini: &Path, saved: f64) {
-    let Ok(t) = fs::metadata(ini).and_then(|m| m.modified()) else { return }; if t.duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64) <= saved { return; } let Ok(b) = fs::read(ini) else { return };
-    for l in plain(b).lines() { let Some((k, v)) = l.split_once('=') else { continue }; match (k.trim(), v.trim()) { ("look", v @ ("system" | "light" | "dark")) => app.s.set("look", v), ("course", v @ ("AS" | "A2")) => app.s.set("course", v), ("music", v) => app.s.set("music", v == "1"), ("name", v) if !v.is_empty() && !v.contains('?') && app.s.get("name").s().is_empty() => app.s.set("name", v.chars().filter(|c| !c.is_control()).take(24).collect::<String>()), ("face", v) if app.s.get("pfp").is_null() => { let _ = app.set_pfp(&obj! { "k" => "set", "id" => v }); } ("code", "42") if app.boosted() < 10.0 => app.s.set("boost", obj! { "n" => 10.0, "by" => "cracking the setup code" }), _ => continue } app.dirty = true; app.rev += 1.0; }
+    if saved > 0.0 { return; } let Ok(b) = fs::read(ini) else { return };
+    for l in plain(b).lines() { let Some((k, v)) = l.split_once('=') else { continue }; match (k.trim(), v.trim()) { ("look", v @ ("system" | "light" | "dark")) => app.s.set("look", v), ("course", v @ ("AS" | "A2")) => app.s.set("course", v), ("music", v) => app.s.set("music", v == "1"), ("name", v) if !v.is_empty() && !v.contains('?') && app.s.get("name").s().is_empty() => app.s.set("name", v.chars().filter(|c| !c.is_control()).take(24).collect::<String>()), _ => continue } app.dirty = true; app.rev += 1.0; }
 }
 fn secrets(data: &Path) -> J { fs::read(data.join("secrets.dat")).ok().and_then(|b| crate::win::seal(&b, false)).and_then(|b| J::parse(&String::from_utf8_lossy(&b)).ok()).filter(|j| matches!(j, J::Obj(_))).unwrap_or(J::Obj(vec![])) }
 /// Put one secret away, or take it out with null.

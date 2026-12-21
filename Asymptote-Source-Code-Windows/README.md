@@ -1,6 +1,6 @@
 # Asymptote and Cartesian
 
-Two trainers for Pearson Edexcel, for Windows 11 and the web. **Asymptote** covers A-level (9MA0) and AS (8MA0) Mathematics. **Cartesian** covers A-level (9FM0) and AS (8FM0) Further Mathematics. This is version 1.5.0, Hypatia. Run `dist\Asymptote.exe` or `dist\Cartesian.exe`, or make the setup wizards with `release.ps1`.
+Two trainers for Pearson Edexcel, for Windows 11 and the web. **Asymptote** covers A-level (9MA0) and AS (8MA0) Mathematics. **Cartesian** covers A-level (9FM0) and AS (8FM0) Further Mathematics. This is version 1.5.1, Hypatia. Run `dist\Asymptote.exe` or `dist\Cartesian.exe`, or make the setup wizards with `release.ps1`.
 
 Both come from this one source. Cartesian is the same program built with the `fm` feature, which swaps the course, the question bank and the walkthroughs. Below, "the app" means either one.
 
@@ -58,7 +58,7 @@ Friends, quests, parties, boosts, encouragement and chat are in `rust\ui\js\frie
 
 ## Discord
 
-The Windows app can show "Asymptote" on a Discord profile. Create an application at discord.com/developers, named Asymptote, and put its Application ID in `discordId` in `rust\ui\js\accounts.js`. Until then the setting is hidden. It talks to the Discord program on the same computer through a named pipe, and sends only what kind of thing is being done, the chapter's name and the XP level. Discord does not let ordinary web pages do this, so the web version cannot.
+The Windows apps can show "Asymptote" or "Cartesian" on a Discord profile. Each has an application of its own at discord.com/developers, whose name is what Discord shows. Their Application IDs are in `discordId` in `rust\ui\js\accounts.js`, Cartesian's first. With an empty ID the setting is hidden. It talks to the Discord program on the same computer through a named pipe, and sends only what kind of thing is being done, the chapter's name and the XP level. Discord does not let ordinary web pages do this, so the web version cannot.
 
 ## Accounts
 
@@ -69,7 +69,7 @@ Accounts are kept in the Firebase project named in `rust\ui\js\accounts.js` (fre
 3. **Firestore Database**: create one in production mode, open **Rules**, paste in `firestore.rules` and publish.
 4. **Project settings > Your apps**: add a web app. Copy its `apiKey` and `projectId` into `accounts.js`. These two are not secret; the rules are what protect the saves.
 5. For Google sign-in on Windows: in the Google Cloud console for the same project, **APIs & Services > Credentials**, create an OAuth client of type **Desktop app**, and copy its ID into `accounts.js`. Copy its secret to the clipboard and run `.\google-secret.ps1`, which puts it in without showing it. `build-web.ps1` leaves both out of the web version.
-6. For Google sign-in on the web, the page must be on an https website, because Google does not allow it for a page opened from disk. In the same **Credentials** list, create an OAuth client of type **Web application**, add the page's exact address to **Authorised redirect URIs** (for a page called `index.html`, its folder with the final slash and no file name, for example `https://name.github.io/asymptote/`), and put the client's ID in `googleWebId`. Email sign-in works either way. Each app's address needs adding.
+6. For Google sign-in on the web, the page must be on an https website, because Google does not allow it for a page opened from disk. In the same **Credentials** list, create an OAuth client of type **Web application**, add the page's exact address to **Authorised redirect URIs** (for a page called `index.html`, its folder with the final slash and no file name, for example `https://name.github.io/asymptote/`), and put the client's ID in `googleWebId`. Email sign-in works either way. Each app's address needs adding. The two apps are hosted at `https://fecklespinetickler.github.io/asymptote/` and `https://fecklespinetickler.github.io/cartesian/`. The page works out its own address, so nothing in the code names it. Sharing one domain is safe: saves, sign-ins and offline copies are kept under each app's own name.
 7. Build again.
 
 Once accounts are on, the web version asks everyone to sign in. The Windows app still lets people stay guests.

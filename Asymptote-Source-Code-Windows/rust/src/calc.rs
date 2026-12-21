@@ -46,6 +46,13 @@ fn powers_of_ten(s: &str) -> String {
     let c: Vec<char> = s.chars().collect(); let (mut o, mut i) = (String::new(), 0);
     while i < c.len() { if (c[i] == 'e' || c[i] == 'E') && i > 0 && (c[i - 1].is_ascii_digit() || c[i - 1] == '.') { let mut k = i + 1; if matches!(c.get(k), Some('+' | '-')) { k += 1; } let st = k; while c.get(k).map_or(false, |d| d.is_ascii_digit()) { k += 1; } if k > st && !c.get(k).map_or(false, |d| d.is_ascii_lowercase() || *d == '(' || *d == '.') && (c[i] == 'E' || st == i + 1 || c[i + 1] == '-') { let _ = write!(o, "*10^({})", c[i + 1..k].iter().collect::<String>().trim_start_matches('+')); i = k; continue; } } o.push(c[i]); i += 1; } o
 }
+/// How many terms and points one request may work out in all, however its sums and integrals are nested. About a second's worth.
+const STEPS: u32 = 3_000_000;
+thread_local! { static LEFT: std::cell::Cell<u32> = const { std::cell::Cell::new(STEPS) }; }
+fn step() -> bool { LEFT.with(|l| { let n = l.get(); l.set(n.saturating_sub(1)); n > 0 }) }
+/// Did it run out? Then the values found are not to be trusted.
+fn in_time() -> Res<()> { if LEFT.with(|l| l.get()) > 0 { Ok(()) } else { Err("That would take too long to work out. Use smaller limits".into()) } }
+fn afresh() { LEFT.with(|l| l.set(STEPS)); }
 impl Calc {
     pub fn read(s: &str) -> Res<Calc> { if s.len() > 2000 { return Err("That is too long to work out".into()); } Calc::scan(&powers_of_ten(s), &mut 0, 0) }
     fn scan(s: &str, n: &mut u32, deep: u32) -> Res<Calc> {
@@ -66,7 +73,7 @@ impl Calc {
     pub fn at(&self, env: &Env) -> f64 {
         if self.bigs.is_empty() { return ev(&self.ast, env); } let mut w = env.clone();
         for (name, k, f, v, r) in &self.bigs {
-            let a = r[0].at(env); let g = |x: f64| { let mut e = env.clone(); e.set(v, x); f.at(&e) };
+            let a = r[0].at(env); let g = |x: f64| { if !step() { return f64::NAN; } let mut e = env.clone(); e.set(v, x); f.at(&e) };
             let y = match k { Big::Grad => gradient(&g, a), Big::Int => { let b = r[1].at(env); if !a.is_finite() || !b.is_finite() { f64::NAN } else { area(&g, a, b).unwrap_or(f64::NAN) } } _ => { let b = r[1].at(env); if !is_int(a) || !is_int(b) || b - a > 2e5 { f64::NAN } else { let mut i = a; let mut s = if *k == Big::Sum { 0.0 } else { 1.0 }; while i <= b { if *k == Big::Sum { s += g(i) } else { s *= g(i) } i += 1.0; } s } } }; w.set(name, y);
         } ev(&self.ast, &w)
     }
@@ -85,16 +92,16 @@ pub fn area(f: &dyn Fn(f64) -> f64, a: f64, b: f64) -> Option<f64> {
 }
 fn env(deg: bool) -> Env { Env { v: vec![], deg } }
 /// A number typed into a box, which may itself be a calculation such as √2 or 3/4.
-fn boxed(s: &str, deg: bool) -> Res<f64> { let t = match s.trim() { "" => return Err("Fill in every box".into()), "∞" | "+∞" => return Ok(1e9), "-∞" | "−∞" => return Ok(-1e9), t => t }; let c = Calc::read(t)?; if !c.letters().is_empty() { return Err("Only numbers here".into()); } let v = c.at(&env(deg)); if v.is_finite() { Ok(v) } else { Err("One of those has no value".into()) } }
+fn boxed(s: &str, deg: bool) -> Res<f64> { afresh(); let t = match s.trim() { "" => return Err("Fill in every box".into()), "∞" | "+∞" => return Ok(1e9), "-∞" | "−∞" => return Ok(-1e9), t => t }; let c = Calc::read(t)?; if !c.letters().is_empty() { return Err("Only numbers here".into()); } let v = c.at(&env(deg)); in_time()?; if v.is_finite() { Ok(v) } else { Err("One of those has no value".into()) } }
 fn or_err(r: Res<J>) -> J { r.unwrap_or_else(|e| obj! { "err" => e }) }
 
 // ---------------------------------------------------------------- calculate
 /// One calculation. `ans` is the last answer, with `ansi` its imaginary part.
 pub fn sci(a: &J) -> J {
     let (x, y) = (a.get("ans").n(), a.get("ansi").n()); let last = if y == 0.0 { format!("({})", js(x)) } else { format!("({}+({})i)", js(x), js(y)) }; let s = a.get("s").s().replace("Ans", &last); if s.trim().is_empty() { return obj! { "t" => "" }; }
-    or_err((|| {
+    afresh(); or_err((|| {
         let c = Calc::read(&s)?; let l = c.letters(); if crate::edition::FM && l == ["i"] { let (x, y) = cv(&c, a.get("deg").b())?; return Ok(complex(x, y)); } if !l.is_empty() { return Err(if l == ["x"] || l == ["y"] { "Only numbers here. Use Equations or Table for letters".into() } else { format!("{} has no value", l[0]) }); }
-        let v = c.at(&env(a.get("deg").b())); if !v.is_finite() { return Err(if c.rough() { "Maths error: that does not settle on a value".into() } else { "Maths error: undefined".to_string() }); } Ok(value(v, if c.rough() { ROUGH } else { FINE }))
+        let v = c.at(&env(a.get("deg").b())); in_time()?; if !v.is_finite() { return Err(if c.rough() { "Maths error: that does not settle on a value".into() } else { "Maths error: undefined".to_string() }); } Ok(value(v, if c.rough() { ROUGH } else { FINE }))
     })())
 }
 /// Work out something with i in it.
@@ -122,10 +129,10 @@ fn complex(x: f64, y: f64) -> J {
 
 // ---------------------------------------------------------------- tables
 pub fn table(a: &J) -> J {
-    or_err((|| {
+    afresh(); or_err((|| {
         let deg = a.get("deg").b(); let fs: Vec<Calc> = a.get("f").arr().iter().map(|x| x.s()).filter(|s| !s.trim().is_empty()).map(|s| one_side(s)).collect::<Res<_>>()?; if fs.is_empty() { return Ok(obj! { "rows" => Vec::<J>::new() }); } let mut l: Vec<String> = fs.iter().flat_map(|f| f.letters()).collect(); l.sort(); l.dedup(); if l.len() > 1 { return Err("Use one letter in a table".into()); } let x = l.first().cloned().unwrap_or("x".into());
         let (p, q, s) = (boxed(a.get("from").s(), deg)?, boxed(a.get("to").s(), deg)?, boxed(a.get("step").s(), deg)?); if s <= 0.0 || q < p { return Err("The table has to go up: start below end, and a step above 0".into()); } let n = ((q - p) / s + 1e-9).floor(); if n > 200.0 { return Err("That is more than 200 rows. Use a bigger step".into()); }
-        let cell = |v: f64| if v.is_finite() { neat(prec_num(v, 8.0), 10.0) } else { "error".into() }; Ok(obj! { "x" => x.as_str(), "rows" => (0..=n as usize).map(|i| { let t = round(p + s * i as f64, 12.0); let mut e = env(deg); e.set(&x, t); let mut r = vec![J::from(cell(t))]; r.extend(fs.iter().map(|f| J::from(cell(f.at(&e))))); J::Arr(r) }).collect::<Vec<_>>() })
+        let cell = |v: f64| if v.is_finite() { neat(prec_num(v, 8.0), 10.0) } else { "error".into() }; let rows = (0..=n as usize).map(|i| { let t = round(p + s * i as f64, 12.0); let mut e = env(deg); e.set(&x, t); let mut r = vec![J::from(cell(t))]; r.extend(fs.iter().map(|f| J::from(cell(f.at(&e))))); J::Arr(r) }).collect::<Vec<_>>(); in_time()?; Ok(obj! { "x" => x.as_str(), "rows" => rows })
     })())
 }
 /// f(x) or y = f(x): the part that gives the value.
@@ -174,22 +181,26 @@ pub fn linear(a: &J) -> J {
 }
 /// Values of the one letter that make an equation true, searched for between two numbers, or everywhere.
 pub fn solve(a: &J) -> J {
-    or_err((|| {
+    afresh(); or_err((|| {
         let s = a.get("s").s(); if s.trim().is_empty() { return Ok(obj! { "rows" => Vec::<J>::new() }); } if s.contains(['<', '>', '≤', '≥']) { return Err("This solves equations. For an inequality, solve it with = and then sketch it".into()); } let deg = a.get("deg").b(); let p: Vec<&str> = s.split('=').collect(); if p.len() > 2 { return Err("Use one equals sign".into()); } if p.iter().any(|t| t.trim().is_empty()) { return Err("Something is missing beside the equals sign".into()); }
         let f = p.iter().map(|t| Calc::read(t)).collect::<Res<Vec<_>>>()?; let mut l: Vec<String> = f.iter().flat_map(|c| c.letters()).collect(); l.sort(); l.dedup(); if l.len() > 1 { return Err(format!("This finds one number, so use one letter. There are {} here", l.len())); }
         let Some(x) = l.first().cloned() else { let y = f.iter().map(|c| c.at(&env(deg))).collect::<Vec<_>>(); return Ok(obj! { "rows" => Vec::<J>::new(), "note" => if y.len() == 2 && (y[0] - y[1]).abs() < 1e-9 * (1.0 + y[0].abs()) { "True, but there is no letter to find." } else { "There is no letter to find." } }) };
-        let trig = |t: &str| ["sin", "cos", "tan", "sec", "cot"].iter().any(|k| t.contains(k)) && !t.contains("sinh") && !t.contains("cosh") && !t.contains("tanh"); let wave = p.iter().any(|t| trig(t)); let lim = |k: &str, d: f64| -> Res<f64> { let t = a.get(k).s(); if t.trim().is_empty() { Ok(d) } else { boxed(t, deg) } }; let set = !a.get("lo").s().trim().is_empty() || !a.get("hi").s().trim().is_empty(); let span = if set || wave { let (p, q) = (lim("lo", if wave { 0.0 } else { -100.0 })?, lim("hi", if !wave { 100.0 } else if deg { 360.0 } else { 2.0 * PI })?); Some(if p < q { (p, q) } else { (q, p) }) } else { None };
+        // answers repeat every turn only when the letter is always inside sin, cos, tan or their kin
+        fn turns(a: &Ast, x: &str) -> bool { match a { Ast::V(v) => v != x, Ast::N(..) | Ast::Fun(F::Sin | F::Cos | F::Tan | F::Sec | F::Cosec | F::Cot, _) => true, Ast::Neg(a) | Ast::Fact(a) | Ast::Fun(_, a) => turns(a, x), Ast::Add(a, b) | Ast::Sub(a, b) | Ast::Mul(a, b) | Ast::Div(a, b) | Ast::Pow(a, b) | Ast::LogB(a, b) | Ast::Choose(_, a, b) => turns(a, x) && turns(b, x) } }
+        let wave = f.iter().all(|c| c.bigs.is_empty() && turns(&c.ast, &x)); let lim = |k: &str, d: f64| -> Res<f64> { let t = a.get(k).s(); if t.trim().is_empty() { Ok(d) } else { boxed(t, deg) } }; let set = !a.get("lo").s().trim().is_empty() || !a.get("hi").s().trim().is_empty(); let span = if set || wave { let (p, q) = (lim("lo", if wave { 0.0 } else { -100.0 })?, lim("hi", if !wave { 100.0 } else if deg { 360.0 } else { 2.0 * PI })?); Some(if p < q { (p, q) } else { (q, p) }) } else { None };
         let mut e = env(deg); e.set(&x, 0.0); let cell = std::cell::RefCell::new(e); let side = |i: usize, t: f64| { let mut e = cell.borrow_mut(); e.set(&x, t); f[i].at(&e) }; let at = |t: f64| if f.len() == 2 { side(0, t) - side(1, t) } else { side(0, t) }; let mag = |t: f64| if f.len() == 2 { side(0, t).abs() + side(1, t).abs() } else { side(0, t).abs() };
-        let big = if f.iter().any(|c| !c.bigs.is_empty()) { 400 } else { 9000 }; let grid = |i: usize| match span { Some((a, b)) => a + (b - a) * i as f64 / big as f64, None => ((i as f64 / big as f64 - 0.5) * 18.0).sinh() }; let ys: Vec<f64> = (0..=big).map(|i| at(grid(i))).collect(); if !ys.iter().any(|y| y.is_finite()) { return Ok(obj! { "rows" => Vec::<J>::new(), "note" => "That has no value anywhere in the range.", "x" => x, "range" => span.is_some() }); }
+        let big = if f.iter().any(|c| !c.bigs.is_empty()) { 400 } else { 9000 }; let grid = |i: usize| match span { Some((a, b)) => a + (b - a) * i as f64 / big as f64, None => ((i as f64 / big as f64 - 0.5) * 18.0).sinh() }; let ys: Vec<f64> = (0..=big).map(|i| at(grid(i))).collect(); in_time()?; if !ys.iter().any(|y| y.is_finite()) { return Ok(obj! { "rows" => Vec::<J>::new(), "note" => "That has no value anywhere in the range.", "x" => x, "range" => span.is_some() }); }
         if (0..=big).filter(|i| ys[*i].is_finite() && ys[*i].abs() <= 1e-13 * (1.0 + mag(grid(*i)))).count() > big / 40 { return Ok(obj! { "rows" => Vec::<J>::new(), "note" => format!("True for every value of {x}, or for a whole stretch of them."), "x" => x }); }
         let cut = |g: &dyn Fn(f64) -> f64, mut a: f64, mut b: f64| { let mut fa = g(a); for _ in 0..140 { let m = (a + b) / 2.0; let y = g(m); if fa * y <= 0.0 { b = m; } else { a = m; fa = y; } } (a + b) / 2.0 }; let slope = |t: f64| { let h = 1e-5 * t.abs().max(1.0); (at(t + h) - at(t - h)) / (2.0 * h) }; let mut o: Vec<f64> = vec![];
         for i in 0..=big { let y = ys[i]; if y == 0.0 { o.push(grid(i)); continue; } if (i == 0 || i == big) && span.is_some() && y.abs() < 1e-14 * (1.0 + mag(grid(i))) { o.push(grid(i)); continue; } if i == 0 { continue; } let (a, b, ya) = (grid(i - 1), grid(i), ys[i - 1]); if ya == 0.0 { continue; }
             if ya.is_finite() && y.is_finite() { if ya * y < 0.0 { let r = cut(&at, a, b); if at(r).abs() < 1e-3 * (1.0 + ya.abs().min(y.abs())) { o.push(r); } } else if i < big && y.abs() <= ya.abs() && ys[i + 1].is_finite() && y.abs() <= ys[i + 1].abs() { let c = grid(i + 1); if slope(a) * slope(c) < 0.0 { let r = cut(&slope, a, c); if at(r).abs() <= 1e-9 * ya.abs().max(ys[i + 1].abs()) { o.push(r); } } } }
             else if ya.is_finite() != y.is_finite() { let (mut g, mut h) = if y.is_finite() { (b, a) } else { (a, b) }; for _ in 0..200 { let m = (g + h) / 2.0; if at(m).is_finite() { g = m; } else { h = m; } } if at(g).abs() < 1e-6 { o.push(g); } } }
-        // a whole number or simple fraction that fits exactly is the answer, not the decimal beside it
+        in_time()?; // a whole number or simple fraction that fits exactly is the answer, not the decimal beside it
         for t in o.iter_mut() { for q in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 9.0, 10.0] { let w = rnd(*t * q) / q; if (w - *t).abs() < 2e-7 * t.abs().max(1.0) && at(w).abs() <= 1e-13 * (1.0 + mag(w)) { *t = w; break; } } } o.sort_by(f64::total_cmp); o.dedup_by(|a, b| (*a - *b).abs() < 1e-6 * (1.0 + b.abs()));
+        // with this many, the useful ones are those in the first turn
+        if span.is_none() && o.len() > 20 { let mut b = a.clone(); b.set("lo", "0"); b.set("hi", if deg { "360" } else { "2π" }); let mut r = solve(&b); if r.get("err").is_null() { r.set("note", format!("There are a great many solutions. {} from 0 to {}.", if r.get("rows").arr().is_empty() { "None are" } else { "These are" }, if deg { "360" } else { "2π" })); } return Ok(r); }
         let many = o.len() > 60; let unit = if deg && wave { "°" } else { "" }; let rows: Vec<J> = o.iter().take(60).map(|t| { let mut r = named(&x, *t, None); if !unit.is_empty() { let d = r.get("t").s().to_string() + unit; r.set("t", d); r.set("h", ""); r.set("q", "="); } r }).collect();
-        Ok(obj! { "note" => if rows.is_empty() { if span.is_some() { "No solutions in this range." } else { "No solutions found." } } else if many { "Only the first 60 are shown." } else { "" }, "rows" => rows, "x" => x, "range" => span.is_some() })
+        Ok(obj! { "note" => if rows.is_empty() { if wave && !set { if deg { "No solutions from 0° to 360°. Fill in From and To to look elsewhere." } else { "No solutions from 0 to 2π. Fill in From and To to look elsewhere." } } else if span.is_some() { "No solutions in this range." } else { "No solutions found." } } else if many { "Only the first 60 are shown." } else { "" }, "rows" => rows, "x" => x, "range" => span.is_some() })
     })())
 }
 

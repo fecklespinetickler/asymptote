@@ -8,5 +8,6 @@ mod gauss;
 #[cfg(not(feature = "fm"))]
 mod turing;
 mod calculator;
+mod progress;
 #[cfg(feature = "fm")]
 mod further;

@@ -67,9 +67,11 @@ impl App {
         let c = ch(id); let sec = sec.clamp(1, c.secs.len()); let ts = types_for(c, sec); let mut r = Rng::new(new_seed()); let t: &'static T = *pick_w(&ts, &mut r, |t: &&'static T| (if t.0 == not && ts.len() > 1 { 0.0 } else { 1.0 }) * (if info(t.0).auto { 1.0 } else { 0.02 }) * (if t.2 == 'c' { 3.0 } else { 1.0 }) / t.1 as f64);
         self.start(Quiz { ch: c.id, sec, name: c.secs[sec - 1].0.to_string(), total: 1, list: vec![t], ..blank("learn") });
     }
+    /// Question types got wrong that are still part of the course being taken.
+    pub fn waiting(&self) -> Vec<&'static T> { let sc = self.scope(); self.s.get("errs").arr().iter().filter_map(|x| bank::find(x.get("tpl").s())).filter(|t| sc.iter().any(|c| c.id == chapter_of(t.0).id)).collect() }
     pub fn mode(&mut self, k: &str) -> Result<(), String> {
         if !self.owned("mode").contains(&k) { return Err("That mode is still locked.".into()); } let name = MODES.iter().find(|m| m.0 == k).unwrap().1.to_string(); let mut r = Rng::new(new_seed());
-        if k == "clinic" { let mut e: Vec<&'static T> = self.s.get("errs").arr().iter().filter_map(|x| bank::find(x.get("tpl").s())).collect(); e = r.shuffle(e); e.truncate(5); if e.is_empty() { return Err("No errors waiting. Come back after your next practice or mock.".into()); } self.start(Quiz { name, total: e.len(), list: e, ..blank(k) }); return Ok(()); }
+        if k == "clinic" { let mut e = r.shuffle(self.waiting()); e.truncate(5); if e.is_empty() { return Err("No errors waiting. Come back after your next practice or mock.".into()); } self.start(Quiz { name, total: e.len(), list: e, ..blank(k) }); return Ok(()); }
         let mut open: HashSet<&str> = self.scope().iter().filter(|c| self.status(c) != "locked").map(|c| c.id).collect(); if open.is_empty() { open.insert(CHAPTERS[0].id); }
         let pool: Vec<&'static T> = bank::all().filter(|t| open.contains(chapter_of(t.0).id) && info(t.0).auto && (k == "gauntlet" || (info(t.0).n == 1 && info(t.0).m <= 4.0))).collect();
         self.start(Quiz { name, total: usize::MAX, pool, end_at: if k == "sprint" { now_ms() + 180000.0 } else { 0.0 }, lives: if k == "gauntlet" { Some(3) } else { None }, ..blank(k) }); Ok(())

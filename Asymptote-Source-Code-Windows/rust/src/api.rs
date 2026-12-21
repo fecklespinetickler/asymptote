@@ -81,7 +81,7 @@ pub fn call(app: &mut App, name: &str, a: &J) -> Result<J, String> {
         "tickQ" => { let g = app.quiz_tick(n("p"), n("n"), a.get("on").b()); obj! { "got" => g } }
         "quizNext" => { app.quiz_next(); app.quiz_view() }
         "quizEnd" => app.quiz_end(a.get("focus").b()),
-        "play" => obj! { "modes" => MODES.iter().map(|m| { let own = app.owned("mode").contains(&m.0); let c = CHAPTERS.iter().find(|c| c.reward == ("mode", m.0)).unwrap(); obj! { "id" => m.0, "name" => m.1, "about" => m.2, "own" => own, "ch" => c.id, "chName" => format!("{} ({})", c.name, c.label()), "note" => if m.0 == "clinic" { format!("{} waiting", plural(app.s.get("errs").arr().len() as f64, "question type")) } else { format!("Best: {}", app.s.get("best").get(m.0).n()) } } }).collect::<Vec<_>>() },
+        "play" => obj! { "modes" => MODES.iter().map(|m| { let own = app.owned("mode").contains(&m.0); let c = CHAPTERS.iter().find(|c| c.reward == ("mode", m.0)).unwrap(); obj! { "id" => m.0, "name" => m.1, "about" => m.2, "own" => own, "ch" => c.id, "chName" => format!("{} ({})", c.name, c.label()), "note" => if m.0 == "clinic" { format!("{} waiting", plural(app.waiting().len() as f64, "question type")) } else { format!("Best: {}", app.s.get("best").get(m.0).n()) } } }).collect::<Vec<_>>() },
         "challenge" => { let c = chapter(id).ok_or("No such chapter")?; app.challenge(c.id); ok() }
         "arc" => app.arc_view(), "arcGo" => app.arc_go(a.get("k").s())?, "arcEnd" => app.arc_end(a.get("k").s(), a.get("score").n())?,
         "challengeEnd" => if app.chal.is_null() { J::Null } else { app.challenge_finish() },

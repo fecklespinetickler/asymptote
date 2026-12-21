@@ -17,6 +17,7 @@ fn done(x: &App) -> f64 { CHAPTERS.iter().filter(|c| x.stars(c.id) > 0.0).count(
 fn three(x: &App) -> f64 { CHAPTERS.iter().filter(|c| x.stars(c.id) >= 3.0 && x.rec(c.id).get("by").is_null()).count() as f64 }
 fn whole(x: &App) -> f64 { CHAPTERS.iter().filter(|c| x.full(c.id)).count() as f64 }
 fn book(x: &App, b: &str) -> f64 { CHAPTERS.iter().filter(|c| c.book().id == b && x.stars(c.id) > 0.0).count() as f64 }
+#[cfg(any(test, feature = "fm"))]
 fn size(b: &str) -> f64 { CHAPTERS.iter().filter(|c| c.book().id == b).count() as f64 }
 /// Option modules with every level beaten.
 #[cfg(feature = "fm")]
@@ -180,6 +181,4 @@ impl App {
 }
 #[cfg(test)]
 pub fn check_goals() { let books: &[(&str, &str)] = if crate::edition::FM { &[("bp1", "cp1"), ("bp2", "cp2")] } else { &[("bp1", "p1"), ("bs1", "s1"), ("bp2", "p2"), ("bs2", "s2")] }; for (id, b) in books { assert_eq!(ACHS.iter().find(|x| x.id == *id).unwrap().goal, size(b)); } if !crate::edition::FM { for id in ["ch45", "cp45"] { assert_eq!(ACHS.iter().find(|x| x.id == id).unwrap().goal, CHAPTERS.len() as f64); } } for b in BGS.iter().chain(&PFPS) { assert!(b.2.is_empty() || ACHS.iter().any(|x| x.id == b.2), "{}", b.0); } let ids: std::collections::HashSet<_> = ACHS.iter().map(|x| x.id).collect(); assert_eq!(ids.len(), ACHS.len()); }
-#[cfg(not(test))]
-#[allow(dead_code)]
-fn unused() -> f64 { size(BOOKS[0].id) }
+

@@ -16,6 +16,13 @@ fn calculations() {
     let mut r = crate::maths::Rng::new(3); for _ in 0..3000 { let v = r.next() * 40.0 - 20.0; if let Some(t) = exact(v, 2e-13) { panic!("{v} is not {t}"); } }
     for (p, q) in [(1.0, 7.0), (-22.0, 7.0), (355.0, 113.0), (1.0, 999.0), (12345.0, 678.0)] { assert!(exact(p / q, 2e-13).unwrap().contains("frac"), "{p}/{q}"); }
 }
+/// Sums inside sums stop at one shared limit, wherever they are typed, and the next calculation starts afresh.
+#[test]
+fn too_long() {
+    let big = "sum(sum(n*k, n, 1, 20000), k, 1, 20000)"; let long = |r: J| assert!(r.get("err").s().contains("too long"), "{}", r.text()); let t = std::time::Instant::now();
+    long(sci(&obj! { "s" => big })); assert_eq!(sci(&obj! { "s" => "sum(sum(n*k, n, 1, 100), k, 1, 100)" }).get("v").n(), 25_502_500.0); long(solve(&obj! { "s" => format!("x={big}") })); long(table(&obj! { "f" => list(&[&format!("x+{big}")]), "from" => "1", "to" => "9", "step" => "1" })); long(sci(&obj! { "s" => format!("prod(int(x*{big}, x, 0, 1), m, 1, 2)") }));
+    long(sci(&obj! { "s" => big })); assert!(polynomial(&obj! { "c" => list(&["1", "-5", "6"]) }).get("err").is_null(), "the boxes still work after that"); assert!(sci(&obj! { "s" => "int(int(x*y, x, 0, 1), y, 0, 1)" }).get("err").is_null()); assert!(t.elapsed().as_secs() < 60);
+}
 #[test]
 fn equations() {
     let rows = |r: &J| -> Vec<String> { assert!(r.get("err").is_null(), "{}", r.get("err").s()); r.get("rows").arr().iter().map(|x| plain(x.get("n").s()) + &say(x)).collect() }; let p = |c: &[&str]| polynomial(&obj! { "c" => list(c) });
@@ -25,7 +32,10 @@ fn equations() {
     let l = |m: &[&[&str]]| linear(&obj! { "m" => J::Arr(m.iter().map(|r| list(r)).collect()) }); assert_eq!(rows(&l(&[&["2", "1", "7"], &["1", "-1", "2"]])), ["x=|3", "y=|1"]); assert_eq!(rows(&l(&[&["1", "1", "1", "6"], &["1", "-1", "0", "0"], &["2", "0", "-1", "2"]])), ["x=|2", "y=|2", "z=|2"]); assert!(l(&[&["1", "1", "1"], &["2", "2", "2"]]).get("note").s().contains("Endless")); assert!(l(&[&["1", "1", "1"], &["1", "1", "2"]]).get("note").s().contains("contradict"));
     let q = |t: &str, deg: bool| solve(&obj! { "s" => t, "deg" => deg }); let r = |t: &str, deg: bool| { let v = rows(&q(t, deg)); println!("{t}: {v:?}"); v };
     assert_eq!(r("2x+3=11", false), ["x=|4"]); assert_eq!(r("2x^2=5x+3", false), ["x=−12|−0.5", "x=|3"]); assert_eq!(r("sin(x)=0.5", true), ["x=|30°", "x=|150°"]); assert_eq!(r("sin(x)=1", false), ["x=π2|1.5707963268"]); assert_eq!(r("2cos(x)^2-cos(x)-1=0", true), ["x=|0°", "x=|120°", "x=|240°", "x=|360°"]); assert_eq!(r("√(x+3)=x-3", false), ["x=|6"]); assert_eq!(r("√(x-3)=0", false), ["x=|3"]); assert!(r("cos(x)=x", false)[0].contains("0.7390851332")); assert_eq!(r("t^2-2t+1=0", false), ["t=|1"]); assert!(r("e^(2x)=5", false)[0].contains("0.8047189562")); assert_eq!(r("abs(2x-1)=5", false), ["x=|−2", "x=|3"]); assert!(r("1/x=0", false).is_empty()); assert_eq!(r("tan(x)=1", true), ["x=|45°", "x=|225°"]);
-    assert!(q("x^2+1=0", false).get("note").s().contains("No solutions")); assert!(q("2(x+1)=2x+2", false).get("note").s().contains("every value")); assert!(q("a x=3", false).get("err").s().contains("one letter")); assert!(q("x<3", false).get("err").s().contains("inequality")); for t in ["", "=", "x=", "x==2", "3=3", "x^60=1", "x^x=2", "sin(1/x)=0", "ln(ln(ln(x)))=0", "((x", "x!=3"] { q(t, false); }
+    assert!(q("x^2+1=0", false).get("note").s().contains("No solutions")); assert!(q("2(x+1)=2x+2", false).get("note").s().contains("every value")); assert!(q("a x=3", false).get("err").s().contains("one letter")); assert!(q("x<3", false).get("err").s().contains("inequality")); // the letter outside a sine, or inside an inverse one, does not come round again: look everywhere
+    assert!(r("x+sin(x)=-3", false)[0].contains("2.1797570665")); assert!(r("arcsin(x)=-0.5", false)[0].contains("0.479425538")); assert!(r("arctan(x)=-45", true)[0].contains("−1")); assert!(q("sin(x)=2", true).get("note").s().contains("360°")); assert!(q("sin(x)=2", false).get("note").s().contains("2π"));
+    let v = q("x sin(x)=1", false); assert_eq!(v.get("rows").arr().len(), 2); assert!(v.get("note").s().contains("great many")); let v = q("x sin(x)=1", true); assert!(v.get("err").is_null());
+    for t in ["", "=", "x=", "x==2", "3=3", "x^60=1", "x^x=2", "sin(1/x)=0", "ln(ln(ln(x)))=0", "((x", "x!=3"] { q(t, false); }
 }
 #[test]
 fn tables_and_matrices() {

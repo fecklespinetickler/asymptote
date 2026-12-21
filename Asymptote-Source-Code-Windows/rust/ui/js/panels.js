@@ -66,7 +66,7 @@ const Panels = {
   mid(id, a) { const b = this.el(id).getBoundingClientRect(); return a === 'top' || a === 'bottom' ? b.left + b.width / 2 : b.top + b.height / 2; },
   /** A floating panel lines up with the window and with the other panel when it is nearly there. */
   stick(r, others) {
-    const M = this.M, X = [M, innerWidth - M - r.w], Y = [M, innerHeight - M - r.h]; for (const o of others) { const b = this.el(o).getBoundingClientRect(); X.push(b.left, b.right - r.w, b.right + this.G, b.left - this.G - r.w); Y.push(b.top, b.bottom - r.h, b.bottom + this.G, b.top - this.G - r.h); } const near = (v, l) => l.reduce((a, q) => Math.abs(q - v) < Math.abs(a - v) || a === v && Math.abs(q - v) < 12 ? q : a, v), one = (v, l) => { const q = l.filter(q => Math.abs(q - v) < 12).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; return q ?? v; }; void near; r.x = one(r.x, X); r.y = one(r.y, Y);
+    const M = this.M, X = [M, innerWidth - M - r.w], Y = [M, innerHeight - M - r.h]; for (const o of others) { const b = this.el(o).getBoundingClientRect(); X.push(b.left, b.right - r.w, b.right + this.G, b.left - this.G - r.w); Y.push(b.top, b.bottom - r.h, b.bottom + this.G, b.top - this.G - r.h); } const one = (v, l) => { const q = l.filter(q => Math.abs(q - v) < 12).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0]; return q ?? v; }; r.x = one(r.x, X); r.y = one(r.y, Y);
   },
   /** Pull an edge: the width or height of where it is docked, the split between two, or a floating panel's size. */
   grip(id, g, e) {

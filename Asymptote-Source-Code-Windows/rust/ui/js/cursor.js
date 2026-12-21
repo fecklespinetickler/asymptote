@@ -19,7 +19,7 @@ const Pointer = {
   async dress() {
     const p = shell.cursor, key = JSON.stringify([p, this.fine.matches]); if (key === this.was) return; this.was = key; let s = $('#curs'); if (!s) { s = document.createElement('style'); s.id = 'curs'; document.head.append(s); } this.trail(p?.t);
     if (!p?.k || !POINTERS[p.k] || !this.fine.matches) { s.textContent = ''; return; } const [, , x, y] = POINTERS[p.k];
-    try { await document.fonts.ready; const a = await this.shot(p, p.z, 0), b = await this.shot(p, p.z, -1.6), k = p.z / 32, at = m => `${Math.round((x + m) * p.z / (32 + 2 * m))} ${Math.round((y + m) * p.z / (32 + 2 * m))}`; if (key !== this.was) return; void k;
+    try { await document.fonts.ready; const a = await this.shot(p, p.z, 0), b = await this.shot(p, p.z, -1.6), at = m => `${Math.round((x + m) * p.z / (32 + 2 * m))} ${Math.round((y + m) * p.z / (32 + 2 * m))}`; if (key !== this.was) return;
       s.textContent = `@media (hover:hover) and (pointer:fine) { :where(html,html *) { cursor:${a(at(0))},auto; } html :is(button:not(:disabled),a,label,select,summary,input:is([type=radio],[type=checkbox],[type=range],[type=color],[type=file]),.ch-r,[data-act]:not(:disabled)),html :is(button:not(:disabled),a,label,[data-act]:not(:disabled)) * { cursor:${b(at(-1.6))},pointer !important; } }`; } catch { s.textContent = ''; }
   },
   /** The pointer as a picture, sharp on dense screens. Gives a function that adds the point it points with. */
