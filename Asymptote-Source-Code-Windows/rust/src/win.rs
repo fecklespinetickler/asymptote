@@ -81,7 +81,7 @@ unsafe fn attribute(h: P, k: u32, v: u32) -> bool { static F: OnceLock<usize> = 
 /// Match the title bar and backdrop to the chosen look.
 unsafe fn dress(h: P) {
     let s = SERVER.get().unwrap().settings(); let dark = match s.0.as_str() { "dark" => true, "light" => false, _ => !flag(THEME, "AppsUseLightTheme", true) }; attribute(h, 20, dark as u32);
-    let kind = match s.1.as_str() { "solid" => 1, "mica" => 2, _ => 3 }; let clear = flag(THEME, "EnableTransparency", true); let ok = attribute(h, 38, if clear { kind } else { 1 }) && clear && kind > 1; let plain = if dark { 0x231711 } else { 0xfaf6f3 }; PLAIN.store(plain, SeqCst); attribute(h, 35, if ok { 0xffff_ffff } else { plain }); // title bar matches a solid page
+    let kind = match s.1.as_str() { "solid" => 1, "mica" => 2, _ => 3 }; let clear = flag(THEME, "EnableTransparency", true); let ok = attribute(h, 38, if clear { kind } else { 1 }) && clear && kind > 1; let plain = match (crate::edition::FM, dark) { (false, true) => 0x231711, (false, false) => 0xfaf6f3, (true, true) => 0x131a0a, (true, false) => 0xf1f6ee }; PLAIN.store(plain, SeqCst); attribute(h, 35, if ok { 0xffff_ffff } else { plain }); // title bar matches a solid page
     let f = from_dll("dwmapi.dll", "DwmExtendFrameIntoClientArea"); if !f.is_null() { let f: extern "system" fn(P, *const Rect) -> i32 = std::mem::transmute(f); let m = if ok { -1 } else { 0 }; f(h, &Rect { l: m, t: m, r: m, b: m }); } GLASS.store(if ok { kind } else { 0 }, SeqCst);
 }
 

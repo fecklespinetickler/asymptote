@@ -2,7 +2,9 @@
 
 Two trainers for Pearson Edexcel, for Windows 11 and the web. **Asymptote** covers A-level (9MA0) and AS (8MA0) Mathematics. **Cartesian** covers A-level (9FM0) and AS (8FM0) Further Mathematics. This is version 1.5.1, Hypatia. Run `dist\Asymptote.exe` or `dist\Cartesian.exe`, or make the setup wizards with `release.ps1`.
 
-Both come from this one source. Cartesian is the same program built with the `fm` feature, which swaps the course, the question bank and the walkthroughs. Below, "the app" means either one.
+**This folder is Asymptote's source and builds only Asymptote.** The two apps share most of their code; the parts only Cartesian uses are in its own folder, so skip the steps below that are for Cartesian.
+
+Both come from one source. Cartesian is the same program built with the `fm` feature, which swaps the course, the question bank and the walkthroughs. Below, "the app" means either one.
 
 - Asymptote has all 45 chapters of the four textbooks, with 250 sections. Cartesian has Core Pure 1 and 2 and all eight option modules, and students choose the options they study.
 - Each section has a walkthrough, key facts, a worked example and practice.
@@ -84,7 +86,7 @@ Once accounts are on, the web version asks everyone to sign in. The Windows app 
 
 `.\font.ps1` draws the Asymptote Math typeface again from `src\font\glyphs.txt`. Run it only after changing that file.
 
-`.\source.ps1 -To <folder>` copies the source code on its own: no music, saves or finished programs, and with the Google client secret taken out.
+`.\source.ps1 -To <folder>` copies Asymptote's source code on its own, or Cartesian's with `-Cartesian`: no music, saves or finished programs, and with the Google client secret taken out.
 
 `.\release.ps1` packs an app into `release\`, or the folder given with `-To`, with the setup wizard that `msi.ps1` makes. Add `-Cartesian` for the other app. A Mac app cannot be built on Windows; on a Mac, use the web version.
 

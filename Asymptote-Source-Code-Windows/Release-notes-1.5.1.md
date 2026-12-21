@@ -17,6 +17,7 @@ A small update that fixes problems in 1.5.0.
 ## Cartesian
 
 - Discord now shows Cartesian under its own name.
+- The loading screen has its own look: green, with axes and the curve from the Cartesian icon.
 
 ## Updating
 
