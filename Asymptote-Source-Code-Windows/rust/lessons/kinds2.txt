@@ -1,0 +1,454 @@
+# s1-1
+= A sample is only useful if it is like the population. The sampling frame is the list you pick from, so anyone missing from it can never be chosen. ~ Say what the population, the unit and the frame are in this question’s own words.
+= Random methods give everybody a known chance, which removes the chooser’s opinions. Stratifying makes each group’s share of the sample equal to its share of the population. ~ The numbers from each group should add up to the sample size.
+= Without a list you cannot choose at random. Quota sampling copies the make-up of the population but lets the interviewer choose the people, and that is where bias gets in. ~ Ask who has no chance of being chosen this way.
+= Counting gives discrete values with gaps; measuring gives continuous values with none. Class boundaries are where one class really ends and the next begins. ~ Ask: could the value be a half?
+= The exam assumes you have worked with this data, so it asks about its units, its places and its gaps. ~ Check that you have dealt with “tr” and “n/a” before you calculate.
+smp-pop ~ Population, frame, unit, census ~ Population: everyone the question is about ;; Frame: a numbered list of them ;; Unit: one member ;; A sample is quicker, cheaper, and does not destroy every item ~ Use the context: “a list of all 3400 borrowers”, not just “a list”.
+dat-samp ~ Stratified sampling ~ Group ÷ total × sample size, for each group ;; Round to whole people ;; Choose at random inside each group ;; Advantage: it reflects the structure of the population ~ Describe the random step too: number them and use random numbers.
+smp-sys ~ Systematic sampling ~ Interval: population ÷ sample size ;; Random start in the first interval ;; Add the interval each time: the 4th is start + 3 intervals ~ Its risk is a pattern in the list that matches the interval.
+smp-non ~ Name a method that is not random ~ Quota: fixed numbers from each group, whoever comes ;; Opportunity: whoever is there ;; Give a reason for bias in this context ~ The difference from stratified is that people are not picked at random.
+smp-qta ~ Quota numbers ~ Use the same proportions as for a stratified sample ;; Say there is no sampling frame, so a random method cannot be used ~ An advantage is that no list is needed. A disadvantage is possible bias.
+smp-type ~ Types of data and classes ~ Numbers are quantitative, words are qualitative ;; Counted is discrete, measured is continuous ;; Class width: upper boundary − lower boundary ~ Shoe size is discrete even though it has halves.
+lds-calc ~ Work with the large data set ~ “tr” is a trace, less than 0.05 mm: treat it as 0 ;; Mean: total ÷ number of days, counting those days ;; Comment on whether 10 days are enough ~ Do not leave the “tr” days out of $n$.
+dat-lds ~ Facts about the large data set ~ May to October, 1987 and 2015 ;; Five UK stations and Beijing, Jacksonville and Perth ;; Cloud in oktas (0 to 8), wind in knots, rain in mm ~ Perth is in the southern hemisphere, so its winter is in these months.
+# s1-2
+= The mean shares the total out equally, the median is the middle person, and the mode is the most common. They answer different questions, and only the mean uses every value. ~ Each average must lie between the smallest and the largest value.
+= Inside a class you do not know where the values are, so you assume they are spread evenly. Interpolation is moving the right fraction of the way across. ~ The answer must be inside the class you used.
+= The range depends on two extreme values. Leaving out the ends gives a measure that one odd value cannot spoil. ~ A spread is never negative.
+= The variance is the average squared distance from the mean, and expanding that gives “mean of squares minus square of mean”. ~ The standard deviation is usually about a quarter of the range.
+= Adding a number slides all the data along, so the spread stays. Multiplying stretches it, so the spread is multiplied too. ~ Code your answer again. You should get the coded value back.
+loc-cen ~ Averages from a table of counts ~ Mode: the value with the greatest frequency ;; Median: the $\frac{n+1}{2}$th value, using running totals ;; Mean: $\frac{\sum fx}{\sum f}$ ~ The mode is the value, not its frequency.
+dat-grp ~ Estimate the mean and spread from classes ~ Use mid-points for $x$ ;; Work out $\sum fx$ and $\sum fx^2$ ;; Mean, then $\sqrt{\frac{\sum fx^2}{n}-\bar{x}^2}$ ;; It is an estimate because the exact values are unknown ~ $fx^2$ means $f\times x^2$, not $(fx)^2$.
+loc-miss ~ Find a missing value from a mean ~ Total = mean × number ;; Subtract the known ones ;; For an added value: new total − old total ~ Remember the number of values has changed.
+dat-int ~ Median by interpolation ~ Half of $n$ gives the place ;; Find the class with running totals ;; Lower boundary $+\frac{\text{place}-\text{total before}}{\text{frequency}}\times$ width ~ For grouped data use $\frac{n}{2}$, not $\frac{n+1}{2}$.
+loc-pct ~ Quartiles and percentiles ~ Lower quartile: $\frac{n}{4}$. 90th percentile: $\frac{90n}{100}$ ;; Then interpolate in its class ~ Show the fraction. It is where the method mark is.
+spr-ipr ~ Interpercentile range ~ Find the 10th and the 90th percentiles by interpolation ;; Subtract ;; Say it leaves out extreme values ~ The two percentiles are usually in different classes.
+dat-sum ~ From $\sum x$ and $\sum x^2$ ~ Mean $=\frac{\sum x}{n}$ ;; Variance $=\frac{\sum x^2}{n}-\bar{x}^2$ ;; Square root for the standard deviation ~ Keep the unrounded mean when you square it.
+loc-com ~ Combine two groups ~ Find each group’s $\sum x$ ;; Find each $\sum x^2=n(\sigma^2+\bar{x}^2)$ ;; Add, then use the formulas with the total $n$ ~ You cannot average the two means unless the groups are the same size.
+spr-code ~ Undo a code ~ Mean: rearrange the code, $\bar{x}=5\bar{y}+1000$ ;; Standard deviation: only multiply, $\sigma_x=5\sigma_y$ ~ The number added or subtracted never touches the standard deviation.
+# s1-3
+= An outlier rule turns “that looks odd” into a test everyone can agree on. The question always says which rule. ~ Write down both limits, even if only one is needed.
+= The box holds the middle half of the data, so a short box means the middle values are close together. ~ The five numbers must be in order.
+= The height at each value is how many are at or below it. Reading across from half way gives the median. ~ The last point’s height should be the total.
+= Classes have different widths, so heights alone would mislead. Making area stand for frequency is fair to wide classes. ~ The areas should add up to the total.
+= A comparison needs a “typical” value and a “consistency” value, then what they mean for the people or things in the question. ~ Reread it: are there numbers, a comparing word and the context?
+dat-box ~ Outliers from quartiles ~ IQR $=Q_3-Q_1$ ;; Limits: $Q_1-1.5\times$ IQR and $Q_3+1.5\times$ IQR ;; Compare each extreme value with them ;; Draw the whisker to the last value that is not an outlier ~ State the limit and the comparison: $65>57.5$, so it is an outlier.
+out-sd ~ Outliers from the standard deviation ~ Mean ± 2 (or 3) standard deviations ;; Values outside are outliers ~ An outlier may be a real value. Remove it only if it is a mistake.
+rep-out ~ Test several values ~ Work out both limits ;; Test every extreme value ;; Say which are outliers ~ There may be outliers at one end only.
+rep-box ~ Read a box plot ~ Read the five numbers ;; IQR and range by subtracting ;; 25% lie in each part ~ The range includes outliers unless the question says otherwise.
+rep-cum ~ Read a cumulative frequency diagram ~ Median at half the total, quartiles at a quarter and three quarters ;; “More than”: total − reading ;; Use straight lines between points ~ Draw the lines you used. They show your method.
+dat-hist ~ Size of a bar ~ Work out the scale: area ÷ frequency ;; Width: in proportion to the class width ;; Height: area ÷ width ~ Find how much area one item takes. Everything follows from that.
+rep-hist ~ Read a histogram ~ Frequency = density × class width ;; Total: add all the areas ;; Part of a class: take that fraction of its area ~ The height is density, never frequency.
+rep-den ~ Heights from frequencies ~ Frequency density = frequency ÷ width for each class ;; Find how many cm stand for one unit of density ;; Multiply ~ Use the bar you are given to find the scale.
+rep-cmp ~ Compare two box plots ~ Compare the medians: which is higher, and what that means ;; Compare the IQRs: which is more consistent ;; Use the context ~ “Route B is quicker on average” scores. “The median is lower” on its own does not.
+# s1-4
+= Correlation says that two things tend to change together. It cannot say why: something else might drive both. ~ Look at the overall direction, not one point.
+= The regression line makes the squared vertical gaps as small as possible, so it is built to predict $y$ from $x$ and not the other way. ~ Is the $x$ you used inside the range of the data?
+cor-scat ~ Describe and interpret ~ Direction: positive, negative or none ;; In context: “older cars tend to be worth less” ;; Correlation does not prove cause ~ Say “tends to”. It is not a rule for every car.
+dat-reg ~ Interpret a regression line ~ Gradient: change in $c$ for each extra 1 of $d$, with units ;; Intercept: value when $d=0$, if that makes sense ;; Predict by substituting ;; Outside the range is extrapolation ~ Units earn the mark: “£3.20 for each extra mile”.
+cor-line ~ Use the line ~ Explanatory variable: the one on the $x$-axis, that you control ;; Substitute to estimate ;; Comment on reliability with the range ~ Do not use the line of $y$ on $x$ to find $x$ from $y$.
+cor-use ~ Predict and comment ~ Substitute ;; Explain the number: the fall for each metre climbed ;; Say whether the value is interpolated ~ Give both a verdict and its reason.
+# s1-5
+= If all outcomes are equally likely, probability is just counting: the ones you want over all of them. ~ All the probabilities together should add to 1.
+= In a Venn diagram, $P(A)+P(B)$ counts the overlap twice. Taking it away once puts that right. ~ The four regions should add to 1, or to the total.
+= Independent means that knowing one tells you nothing about the other, so you multiply. Mutually exclusive means they cannot both happen, so you add. ~ Two events with positive probability cannot be both.
+= Each path is one story: multiply along it because every step must happen, and add different stories because any will do. ~ Each set of branches adds to 1.
+prb-calc ~ Two dice ~ Draw a 6 by 6 grid ;; Count the squares you want over 36 ;; Repeated rolls: multiply ;; “At least”: 1 − the opposite ~ (2, 5) and (5, 2) are different outcomes.
+prb-two ~ Two spinners ~ Grid of all totals ;; Count ;; Uniform only if every value is equally likely ~ Say why it is not uniform: 6 can be made in more ways than 2.
+prb-venn ~ Two events and their overlap ~ $P(A\text{ and }B)=P(A)+P(B)-P(A\text{ or }B)$ ;; Exactly one: either − both ;; Test independence: is the overlap equal to $P(A)\times P(B)$? ~ Show the numbers in the test.
+prb-three ~ Read a Venn diagram ~ “And” is the overlap ;; $P(F)$ includes the overlap ;; “Or” is everything inside ;; Mutually exclusive only if the overlap is empty ~ Divide by the whole total, including those outside.
+prb-alg ~ Fill in a Venn diagram ~ Those doing at least one: total − neither ;; Both: add the two and take that away ;; Test independence with fractions ~ Put $x$ in the overlap first if you are unsure.
+prb-ind ~ Independent and mutually exclusive ~ Independent: multiply for “and” ;; Exclusive: “and” is 0, so just add for “or” ;; Neither: 1 − either ~ Check which rule belongs to which pair.
+prb-tree ~ Without replacement ~ Second branches have one fewer in total ;; Same colour: multiply along ;; Different: two paths, so add both ~ Take one off the top as well, when the first was that colour.
+prb-lst ~ At least one ~ $1-(\text{fail})^n$ ;; For the least $n$: set up an inequality ;; Use logs, or try values ~ Dividing by a negative log turns the sign.
+# s1-6
+= The variable has to take some value, so its probabilities use up the whole of 1. ~ Add them all.
+= Each arrangement of $r$ successes and $n-r$ failures has the same probability, and there are $\binom{n}{r}$ arrangements. ~ The most likely value is near $np$.
+= Tables and calculators only add up from 0 to a number, so every question has to be turned into “at most”. ~ Write out a few values, such as 7, 8, 9, to see which are wanted.
+prb-dist ~ Find $k$ in a table ~ Add all the probabilities and put equal to 1 ;; Solve ;; Add the ones wanted ~ $X\ge 3$ includes 3.
+prb-uni ~ Discrete uniform ~ Name it: discrete uniform distribution ;; Each has probability $\frac{1}{n}$ ;; Repeated spins: independent, so multiply or use a binomial ~ The word “discrete” is part of the name.
+prb-bin ~ Binomial probabilities ~ Write $X\sim B(n,\,p)$ ;; $P(X=r)$ from the calculator’s PD ;; At most: CD ;; At least $r$: $1-P(X\le r-1)$ ;; Conditions: independent, constant probability ~ Give the assumption in context.
+bin-cum ~ Cumulative binomial ~ $P(X>9)=1-P(X\le 9)$ ;; $P(7\le X<10)=P(X\le 9)-P(X\le 6)$ ~ Write the “at most” form before using the calculator. It earns the mark.
+bin-fit ~ A binomial inside a binomial ~ First find the probability for one box ;; That answer is the new $p$ ;; Use $B(4,\,p)$ for the boxes ~ Keep the unrounded probability.
+# s1-7
+= You suppose nothing has changed and ask how surprising the data would then be. Very surprising data is evidence against that. ~ Is your conclusion about $H_0$, in context, and not too certain?
+= The critical region collects the least likely results until their total is just under the significance level. ~ Check the value one step nearer the middle. It should go over the level.
+= Results more extreme than yours count against $H_0$ as well, so you add them all: use $\ge$ or $\le$, never $=$. ~ The probability should be on the same side as $H_1$.
+= “Different” could be either way, so half the level is given to each end. ~ Work out which end your result is at by comparing with $np$.
+hyp-lang ~ Hypotheses and words ~ $H_0:p=$ the old value ;; $H_1$: $<$, $>$ or $\ne$ from the wording ;; One-tailed unless “changed” or “different” ~ Hypotheses are about $p$, never about $X$.
+hyp-one ~ A full one-tailed test ~ Define $X$ and state both hypotheses ;; Under $H_0$, $X\sim B(n,\,p)$ ;; Probability of the result or more extreme ;; Compare with the level ;; Conclude in context ~ “There is sufficient evidence to suggest that…” is the right strength.
+hyp-crit ~ Find a critical value ~ Try $P(X\ge c)$ for a few $c$ ;; The first that is under the level is the critical value ;; Show the one before as well ~ Use $P(X\ge c)=1-P(X\le c-1)$.
+hyp-cr ~ A two-tailed critical region ~ Each end gets half the level ;; Find the lower and the upper value ;; Actual significance: add both tail probabilities ~ Write the region as values of $X$: $X\le 7$ or $X\ge 20$.
+hyp-err ~ Spot the mistake ~ The test must use $P(X\ge 16)$, not $P(X=16)$ ;; Work out the right probability ;; Make a new conclusion ~ Say what should have been done, not just that it is wrong.
+hyp-two ~ A full two-tailed test ~ $H_1:p\ne$ the value ;; Compare the result with $np$ to choose the tail ;; Compare the tail with half the level, or double it ;; Conclude ~ Comparing one tail with the full 5% is the classic error.
+# s1-8
+= A model leaves out detail so that the maths can be done. A good model keeps what matters most. ~ Does the prediction make sense in the real situation?
+= Each word is a permission: “light” lets you ignore a mass, “smooth” lets you ignore friction. ~ Say what you can now ignore, or treat as equal.
+= A formula works only when all its units agree. ~ Is the size sensible? 30 m/s is about 70 mph.
+= A velocity’s size is the speed and its direction is a bearing or an angle. ~ Sketch the vector.
+mod-con ~ Use a model of a path ~ Substitute for the height ;; Complete the square or differentiate for the greatest ;; Lands when $h=0$: take the positive root ;; Criticise: no air resistance, or the ball has size ~ Reject the negative distance with a reason.
+mod-ass ~ What the words mean ~ Particle: no size, no rotation ;; Bead: a particle with a hole on a wire ;; Uniform: weight at the middle ;; Inextensible: same acceleration ;; Light: same tension ~ Give the effect, not just the definition.
+mod-unit ~ Convert units ~ km/h to m/s: ÷ 3.6 ;; Grams to kg: ÷ 1000 ;; g/cm³ to kg/m³: × 1000 ;; A newton is kg m s⁻² ~ Areas and volumes need the factor squared or cubed.
+mod-vec ~ Speed, bearing and displacement ~ Speed: magnitude ;; Bearing: angle clockwise from $\mathbf{j}$ ;; Displacement: velocity × time ~ $\tan^{-1}$ of east over north gives the angle from north.
+# s1-9
+= Steepness on a displacement graph is how fast position changes, which is velocity. A flat part means standing still. ~ Going back towards the start has a negative gradient.
+= Speed × time is a rectangle’s area. That is why the area under a velocity graph is distance. ~ Check with average speed × time.
+= With constant acceleration the average velocity is exactly half way between the first and last. The other formulas follow from that. ~ Use a different formula as a check.
+= Each formula leaves out one of the five letters. Pick the one that leaves out what you do not know and do not want. ~ Is a braking acceleration negative?
+= Gravity pulls down at the same rate whether the ball is going up, stopped or falling. ~ Going up and coming down take the same time between the same heights.
+kin-st ~ Displacement–time graph ~ Velocity is the gradient ;; At rest where it is flat ;; Average speed: total distance ÷ total time ;; Average velocity uses displacement ~ Back at the start, average velocity is 0 but average speed is not.
+kin-vt ~ Velocity–time graph ~ Acceleration: gradient ;; Distance: area, as a trapezium ;; Form an equation for $T$ ~ $\frac{1}{2}(a+b)h$ uses the two horizontal lengths and the top speed.
+kin-suvat ~ Two formulas ~ List $s,\,u,\,v,\,a,\,t$ ;; $v=u+at$ for $a$ ;; $s=\frac{1}{2}(u+v)t$ for the distance ~ The list itself often earns the first mark.
+kin-conv ~ Convert, then use $v^2=u^2+2as$ ~ Divide km/h by 3.6 ;; $v=0$ at rest ;; Solve for $a$, which is negative ;; Deceleration is its size ~ Do not mix km/h with metres.
+kin-two ~ Two moving things ~ Write each distance in terms of $t$ ;; They meet when the distances are equal ;; Solve, rejecting $t=0$ ~ If one starts later, its time is $t-$ the delay.
+kin-suv2 ~ Without the time ~ $v^2=u^2+2as$ for $a$ ;; Half way: use half the distance, not half the time ~ The speed half way along is not the average of the two speeds.
+kin-stop ~ Stopping distance ~ Reaction time: constant speed ;; Braking: $v=0$ and a negative $a$ ;; Add the two distances ;; Compare with the gap ~ Finish with a sentence: does it stop in time?
+kin-throw ~ Thrown upwards ~ Up is positive and $a=-9.8$ ;; Highest: $v=0$ ;; Hits the ground: $s=-6$ from the throwing point ;; Solve the quadratic for $t$ ~ Add the starting height for the height above the ground.
+kin-drop ~ Two balls meet ~ Write each height above the ground at time $t$ ;; Put them equal: the $t^2$ terms cancel ;; Substitute for the height ~ Use the same positive direction for both.
+# s1-10
+= Only unbalanced force changes motion. So resolve in two directions, and treat each on its own. ~ Do the forces you have not used balance?
+= Forces add tip to tail, so their $\mathbf{i}$ and $\mathbf{j}$ parts add separately. ~ In equilibrium each part should total 0.
+= $F=ma$ uses the resultant force. In a lift the floor must hold you up and also speed you up, so you feel heavier. ~ Accelerating up: the reaction is more than the weight.
+= The same law holds for vectors: the acceleration points the same way as the resultant force. ~ Check that the acceleration’s parts are in the same ratio as the force’s.
+= The parts move together, so they share one acceleration. The tow-bar force is inside the system and disappears when you treat it as one. ~ Use the other part’s equation to check the tension.
+= The string passes on the same tension round a smooth pulley, and both ends move at the same rate. ~ The tension should be between the two weights.
+frc-diag ~ Use a force diagram ~ Vertical: $R=mg$ when nothing else is vertical ;; Horizontal resultant: pull − friction ;; $F=ma$ ~ Give each force a name and a direction.
+frc-ij ~ Add forces as vectors ~ Add $\mathbf{i}$ parts and $\mathbf{j}$ parts ;; Magnitude by Pythagoras ;; Equilibrium: the third is minus the sum of the others ~ Both parts must be zero, not just their total.
+frc-lift ~ Reaction in a lift ~ Up is positive: $R-mg=ma$ ;; Solve for $R$ ;; Going up but slowing means $a$ is negative ~ Look at the direction of the acceleration, not the motion.
+frc-acc ~ Driving force and resistance ~ Resultant = drive − resistance ;; $a=\frac{F}{m}$ ;; Then use the constant acceleration formulas ~ When the engine is off, only the resistance is left.
+frc-stk ~ One thing on another ~ Upper box alone: two forces, its weight and the push from the crate ;; Whole system for the floor’s force ;; $F-mg=ma$ each time ~ Draw a separate diagram for each. By Newton’s third law the push is equal and opposite.
+frc-vec ~ $\mathbf{F}=m\mathbf{a}$ ~ Add the forces ;; Divide each part by the mass ;; Magnitude by Pythagoras ~ Find the vector first, then its size.
+frc-eqm ~ Unknown forces in equilibrium ~ $\mathbf{i}$ parts add to 0, $\mathbf{j}$ parts add to 0 ;; Solve the two equations ;; If one force is removed, the resultant is its opposite ~ That last idea saves adding the others again.
+frc-tow ~ Car and trailer ~ Both together for the acceleration ;; Trailer alone for the tension ;; After the bar breaks, use each on its own ~ In the trailer’s equation use only its own mass and resistance.
+frc-pulley ~ Two hanging particles ~ Heavy one: $Mg-T=Ma$ ;; Light one: $T-mg=ma$ ;; Add to remove $T$ ;; Force on the pulley: $2T$ ~ Say how you used “inextensible”: the accelerations are equal.
+frc-tab ~ One on a table, one hanging ~ Hanging: $mg-T=ma$ ;; On the table: $T-F=Ma$ ;; Add ~ The weight of the one on the table does not pull it along.
+# s1-11
+= When velocity is not constant, the constant acceleration formulas are no use, but the position formula still gives everything. ~ Put $t=0$ in: is it where the question says?
+= Velocity is the rate of change of displacement and acceleration is the rate of change of velocity, so each is a derivative. ~ Do the powers of $t$ go down by one each time?
+= Velocity is greatest when it has stopped increasing, which is when the acceleration is 0. ~ Check the ends of the time interval too.
+= Integration goes back up, from acceleration to velocity to displacement. The constants are the starting values. ~ Put $t=0$ in your answer.
+= With constant $a$, integrating gives $v=u+at$ and then $s=ut+\frac{1}{2}at^2$. That is where they come from. ~ Differentiate your last line to get back.
+kin-fun ~ Displacement as a function ~ Substitute for a position ;; Back at $O$ when $s=0$: factorise out $t$ ;; Describe the motion between ~ Leave out $t=0$ only if the question says “other” or “next”.
+kin-var ~ Rest, acceleration and distance ~ Rest: $v=0$ ;; Acceleration: differentiate ;; Displacement: integrate ;; Split the integral where it turns round ~ Distance is not displacement if it changes direction.
+kin-const ~ Constants from times at rest ~ Differentiate $s$ ;; $v=0$ at both times gives two equations ;; Or compare with $3(t-3)(t-5)$ ;; Acceleration zero: differentiate again ~ Comparing with factors is the quicker way.
+kin-max ~ Greatest velocity ~ Differentiate $v$ and solve $=0$ ;; Substitute for the value ;; Show it is a maximum ~ The greatest speed may be at an end if $v$ goes negative.
+kin-int ~ From acceleration to displacement ~ Integrate $a$; use the starting velocity for $c$ ;; Integrate $v$; use the starting position ;; Substitute the time ~ Never use $v=u+at$ when $a$ contains $t$.
+kin-back ~ Total distance with a turn ~ Solve $v=0$ ;; Integrate for $s$ ;; Work out $s$ at the start, the turn and the end ;; Add the sizes of the changes ~ One integral right through gives displacement.
+kin-ca ~ Derive the constant formulas ~ $v=\int a\,dt$, with $c$ the starting velocity ;; $s=\int v\,dt$, with $c$ the starting position ~ Do not forget a starting position that is not 0.
+# p2-1
+= If supposing something is false leads to an impossibility, it cannot be false. ~ Does your last line contradict something you wrote or something well known?
+= Algebraic fractions obey the same rules as numbers: common denominators to add, turn over to divide. ~ Try $x=1$ in both.
+= A sum of simple fractions can be put together, so a complicated one can be taken apart. Each factor on the bottom gets its own piece. ~ Put a value of $x$, such as 1, into both sides.
+= $\frac{1}{(x+3)^2}$ can come from either $(x+3)$ or $(x+3)^2$, so both need a place. ~ You should have as many constants as the power on the bottom.
+= If the top is as big as the bottom, part of it is a whole number of times, exactly like $\frac{17}{5}=3\frac{2}{5}$. ~ For large $x$ your answer should be close to the polynomial part.
+par-contra ~ Infinitely many primes, and $\sqrt{2}$ ~ Suppose the opposite: a complete list $p_1,\ldots,p_n$ ;; Multiply them all and add 1 ;; It leaves remainder 1 for every one on the list ;; So there is a prime not on the list: a contradiction ~ Begin with “Assume that…” and finish with “This is a contradiction, so…”.
+par-prf ~ Rational and irrational ~ Assume $a+b$ is rational ;; Write both rationals as fractions of integers ;; Subtract to show $b$ is a fraction ;; That contradicts $b$ being irrational ~ Say that the letters are integers and the bottoms are not 0.
+afr-mul ~ Multiply and divide fractions ~ Factorise all four parts ;; Turn the second one over ;; Cancel brackets ~ Factorise before multiplying, never after.
+afr-add ~ Add and subtract fractions ~ Common denominator ;; Expand the tops, with brackets after a minus ;; Collect ~ $-5(x-3)=-5x+15$ is where the mistakes are.
+par-two ~ Two partial fractions ~ Multiply up: $-5x+8\equiv A(x-4)+B(x-2)$ ;; Put $x=4$, then $x=2$ ;; Read off $A$ and $B$ ~ Write the identity line. It is the method mark.
+par-tri ~ Three partial fractions ~ Multiply up by all three factors ;; Choose the $x$ that makes two terms zero ;; Do it three times ~ For the factor $x$, use $x=0$.
+par-rep ~ A repeated factor ~ Multiply up by $(x-2)(x+3)^2$ ;; $x=2$ gives $A$, $x=-3$ gives $C$ ;; Compare $x^2$ coefficients for $B$ ~ $B$ is multiplied by both $(x-2)$ and $(x+3)$.
+afr-div ~ Divide by a linear factor ~ Long division, or compare coefficients ;; Remainder: put $x=3$ in the top ;; Write as polynomial + remainder over the divisor ~ $C$ is the remainder theorem: $f(3)$.
+par-imp ~ Top as big as the bottom ~ $A$ is the ratio of the leading coefficients ;; Multiply up, including $A(x+3)(x-1)$ ;; Substitute the roots ~ Without the $A$ the answer cannot be right.
+# p2-2
+= $|x|$ is distance from zero, so it cannot be negative. The graph’s negative part is reflected upwards. ~ Put each solution into the original. False ones often appear.
+= One-to-one means each output comes from only one input, so the rule can be reversed. Restricting the domain can make this true. ~ Draw a horizontal line: does it cross more than once?
+= $fg(x)$ means $g$ first and then $f$, because $g$ is next to the $x$. ~ Put in a number and follow it through.
+= The inverse undoes the function, so inputs and outputs swap, the graph reflects in $y=x$, and domain and range swap. ~ $f(f^{-1}(x))$ should give $x$.
+= $|f(x)|$ changes outputs: below the axis flips up. $f(|x|)$ changes inputs: the right-hand side is copied to the left. ~ Check a point with negative $x$ and one with negative $y$.
+= Do changes to $x$ inside the bracket, then multiply, then add, in the order you would work it out. ~ Follow one point through every step.
+= Every modulus equation is two ordinary ones, and the graph shows which of them really count. ~ Sketch both sides and count the crossings.
+mod-graph ~ Read and solve with a V-graph ~ Meets the $x$-axis where the inside is 0 ;; $y$-axis: $x=0$ ;; $|5x-6|=c$: solve with $+c$ and with $-c$ ~ If $c$ is negative there are no solutions.
+fun-mod ~ Modulus equals a line ~ Solve $4x-2=3x+2$ and $-(4x-2)=3x+2$ ;; Check both in the original ;; Reject any that make the right side negative ~ The check is needed, not optional.
+fun-map ~ Mapping, range, inverse ~ Decide one-to-one or many-to-one on this domain ;; Range from the graph ;; Solve, using the domain to choose ;; An inverse exists only if one-to-one ~ Write the range with $f(x)$ or $y$, never $x$.
+fun-comp ~ Composite functions ~ $gf(x)$: put $f(x)$ into $g$ ;; Simplify ;; Solve, and check the domain ~ $gf$ is not $g\times f$.
+fun-inv ~ Inverse of a fraction ~ Write $y=\ldots$, multiply up ;; Collect $x$ and factorise ;; Swap the letters ;; Domain of the inverse is the range of $g$ ~ Give the inverse in terms of $x$, with its domain if asked.
+fun-dom ~ Restrict a quadratic ~ Complete the square ;; The least $k$ is at the turning point ;; Inverse: take the root with the sign that fits the domain ~ Choose $+$ for the right-hand half.
+fun-fix ~ Where a function meets its inverse ~ Find $f^{-1}$ ;; Or solve $f(x)=x$, as they meet on that line for an increasing function ;; $ff(x)$: put $f$ into itself ~ Solving $f(x)=x$ is usually much shorter.
+mod-sk ~ $|f(x)|$ and $f(|x|)$ ~ The minimum below the axis becomes a maximum above ;; Count crossings with $y=k$ for different $k$ ;; $f(|x|)$ is symmetrical in the $y$-axis ~ The points on the $x$-axis become corners.
+fun-trans ~ Move a point twice ~ Inside the bracket: change $x$, opposite ;; Then multiply $y$, then add ;; $2-f(x)$: change sign, then add 2 ;; $|f(x)|$: make $y$ positive ~ Multiply before you add when it is written $3f(x)+1$.
+mod-k ~ How many solutions? ~ Vertex: where the inside is 0 ;; Range from the direction of the V ;; Compare the line’s height or slope with the V ~ With a slanting line, its gradient matters as well.
+fun-modineq ~ Modulus inequality ~ $|A|\le c$ means $-c\le A\le c$ ;; $|A|>c$ means $A>c$ or $A<-c$ ;; Solve ~ “Less than” gives one piece, “greater than” gives two.
+mod-two ~ Modulus on both sides ~ Same: $4x-1=x+7$. Opposite: $4x-1=-(x+7)$ ;; Or square both sides ~ Here both solutions are always real ones.
+# p2-3
+= Adding the same amount each time makes a straight-line pattern, so the $n$th term is linear with gradient $d$. ~ Put $n=1$ and $n=2$ in.
+= Write the sum forwards and backwards and add: every pair is first + last. ~ Average term × number of terms.
+= Multiplying by the same number each time makes a power: after $n-1$ steps the first term has been multiplied by $r^{n-1}$. ~ The ratio of any two neighbours should be $r$.
+= Multiply the sum by $r$ and subtract: nearly everything cancels, leaving $a-ar^n$. ~ Add the first three terms yourself.
+= If $|r|<1$ the terms shrink so fast that the total closes in on a limit, $\frac{a}{1-r}$. ~ The sum of the first few should already be close.
+= $\sum$ is a short way to write a long addition. Reading out the first few terms shows which kind of series it is. ~ Number of terms: top − bottom + 1.
+= Each term is made from the one before, so the only way in is to work them out. Many repeat in a cycle. ~ Use the rule once more to check the cycle.
+= “Goes up by £1400” is arithmetic; “goes up by 4%” is geometric with $r=1.04$. ~ Work out year 2 by hand.
+seq-nth ~ $n$th term of an arithmetic sequence ~ $u_n=a+(n-1)d$ ;; Substitute for a term ;; Put equal to a value and solve for $n$ ~ $n$ must be a whole number.
+seq-ar ~ Two terms given ~ Two equations: $a+4d$ and $a+8d$ ;; Subtract for $d$ ;; $S_n=\frac{n}{2}(2a+(n-1)d)$ ;; For the least $n$: a quadratic inequality ~ The 5th term has $4d$, not $5d$.
+seq-proof ~ Prove a sum formula ~ Write $S$ forwards ;; Write it backwards underneath ;; Add: $n$ equal pairs ;; Divide by 2 ~ Show the first, second and last terms in both lines.
+seq-least ~ Least number of terms ~ Put $S_n>$ the target ;; Solve the quadratic equation ;; Round up ;; Check both $n$ and $n-1$ ~ Reject the negative root in words.
+geo-nth ~ Terms of a geometric sequence ~ $r$ = second ÷ first ;; $ar^{n-1}$ ;; For the first above a value: take logs and round up ~ Show the log line. Trial alone may not get full marks.
+geo-k ~ Unknown in three terms ~ $\frac{\text{second}}{\text{first}}=\frac{\text{third}}{\text{second}}$ ;; Cross-multiply and solve ;; No sum to infinity if $|r|\ge 1$ ~ Write $|r|<1$ as the condition.
+geo-sum ~ Sum of a geometric series ~ $S_n=\frac{a(r^n-1)}{r-1}$ ;; For the least $n$: rearrange to $r^n>$ a number and take logs ~ When $0<r<1$, $\log r$ is negative and the sign turns.
+seq-geo ~ From two terms to infinity ~ Divide the terms: $r^3=\ldots$ ;; Find $a$ ;; $S_\infty=\frac{a}{1-r}$ ;; $S_\infty-S_n=\frac{ar^n}{1-r}$, then logs ~ Second to fifth is three steps.
+geo-two ~ Sum to infinity and two terms ~ $a=50(1-r)$ and $a(1+r)=42$ ;; Substitute: $1-r^2$ appears ;; Choose the $r$ that fits “positive terms” ~ Both signs of $r$ may be possible. Use the condition.
+seq-sig ~ Evaluate a $\sum$ ~ Write the first terms ;; Recognise arithmetic ;; Count: top − bottom + 1 ;; $\frac{n}{2}(\text{first}+\text{last})$ ~ From 4 to 22 is 19 terms.
+sig-geo ~ Geometric $\sum$ ~ Put $r=1$ for the first term ;; Ratio is the number with the power ;; Infinity: only if $|r|<1$ ~ The first term is $8\times 3$, not 8.
+seq-rec ~ Recurrence that repeats ~ Work out terms until they repeat ;; Add one cycle ;; Count whole cycles and what is left over ~ 37 terms in cycles of 3 is 12 cycles and 1 more.
+seq-save ~ Savings ~ Write year 1 and year 2 in full ;; Spot the geometric series, with first term $1700\times 1.03$ ;; Use $S_n$ ;; Logs for how long ~ Interest at the end of the year is added to that year’s payment too.
+seq-two ~ Compare two pay plans ~ A: $a+(n-1)d$. B: $ar^{n-1}$ ;; Totals: the two sum formulas ;; Compare ~ Year 7 has had 6 rises.
+# p2-4
+= For a power that is not a positive whole number the expansion never ends, but its terms shrink when $|x|$ is small. That is why it needs $|x|<1$. ~ Put in a small value, such as $x=0.01$.
+= The bracket must begin with 1, so take $a^n$ outside. It comes out with its power. ~ With $x=0$ your expansion should give the exact value.
+= Partial fractions turn a product into a sum, and sums are easy to expand. ~ The answer is valid only where both parts are.
+bi2-recip ~ Expand $(1+3x)^{-2}$ ~ $1+nX+\frac{n(n-1)}{2!}X^2+\frac{n(n-1)(n-2)}{3!}X^3$ ;; $n=-2$ and $X=3x$ in brackets ;; Simplify signs ~ Cube the whole of $3x$.
+bi2-mul ~ Expand a fraction ~ Write as $(4-2x)(1+2x)^{-2}$ ;; Expand the second bracket ;; Multiply, collecting up to $x^2$ ;; Valid for $|2x|<1$ ~ Two products make the $x^2$ term, plus the one from 4.
+bi2-exp ~ Expand $\sqrt{25-x}$ ~ Take out $25^{\frac{1}{2}}=5$ ;; Expand $\left(1-\frac{x}{25}\right)^{\frac{1}{2}}$ ;; Multiply by 5 ;; Valid for $|x|<25$ ;; Substitute for the estimate ~ $\left(\frac{x}{25}\right)^2=\frac{x^2}{625}$.
+bi2-unk ~ Find $a$ and $n$ ~ $na=-3$ and $\frac{n(n-1)}{2}a^2=-4.5$ ;; Substitute $a=-\frac{3}{n}$ ;; Solve ;; Use the $x^3$ formula ~ Reject values that make $n$ a positive integer.
+bi2-est ~ Estimate a root ~ Solve $9-x=8.8$ ;; Substitute in the expansion ;; Percentage error: difference ÷ true × 100 ~ Check that the $x$ is within the valid range.
+bi2-pf ~ Partial fractions, then expand ~ Find $A$ and $B$ ;; Write each as $(1+\ldots)^{-1}$ ;; Expand and add ;; Take the smaller range of the two ~ $|x|<\frac{1}{4}$ beats $|x|<\frac{1}{2}$.
+# p2-5
+= A radian is the angle whose arc is as long as the radius. A full turn is $2\pi$ of them because the circumference is $2\pi r$. ~ A radian is about $57°$.
+= With radians the arc is simply $r$ times the angle. That is what they are for. ~ Compare with the whole circumference.
+= A sector is the fraction $\frac{\theta}{2\pi}$ of the circle, and $\frac{\theta}{2\pi}\times\pi r^2=\frac{1}{2}r^2\theta$. ~ The segment must be smaller than its sector.
+= Nothing changes except the numbers: $180°$ is $\pi$. ~ Your answers must be in the interval, as multiples of $\pi$.
+= Near zero, $\sin\theta$ and $\tan\theta$ are almost the same as $\theta$ in radians, and $\cos\theta$ is almost $1-\frac{\theta^2}{2}$. ~ Try $\theta=0.01$ on a calculator in radian mode.
+rad-conv ~ Convert ~ Degrees to radians: × $\frac{\pi}{180}$ ;; Radians to degrees: × $\frac{180}{\pi}$ ;; Exact values: find the acute angle, then the sign ~ Cancel the fraction fully.
+rad-arc ~ Arc and sector ~ $s=r\theta$ ;; Major arc uses $2\pi-\theta$ ;; Area $\frac{1}{2}r^2\theta$ ~ The angle must be in radians.
+rad-sec ~ Sector and segment ~ Perimeter: arc + two radii ;; Segment: $\frac{1}{2}r^2\theta-\frac{1}{2}r^2\sin\theta$ ~ Calculator in radians for $\sin\theta$.
+rad-per ~ Find $r$ from perimeter and area ~ $2r+r\theta=34$ and $\frac{1}{2}r^2\theta=72$ ;; Remove $\theta$ to reach the printed quadratic ;; Solve, then find $\theta$ ~ Check that $\theta<2\pi$.
+rad-tan ~ Tangent and sector ~ The tangent is at right angles to $OA$ ;; $AT=r\tan\theta$ ;; Region: triangle − sector ~ The triangle’s area is $\frac{1}{2}\times r\times AT$.
+rad-eq ~ Solve in radians ~ Double the interval for $2x$ ;; First answer from the exact values ;; Others by symmetry ;; Halve ~ $\cos$: the second solution is $2\pi-\alpha$.
+rad-small ~ Approximate a fraction ~ $1-\cos 5\theta\approx\frac{(5\theta)^2}{2}$ ;; $\sin 4\theta\approx 4\theta$ ;; Cancel $\theta^2$ ~ Square the 5 as well.
+rad-app ~ Approximate a sum ~ Replace each function ;; Collect by powers of $\theta$ ;; Substitute the value ~ Valid only for small $\theta$ in radians.
+# p2-6
+= They are just one over $\cos$, $\sin$ and $\tan$. Look at the third letter: seC goes with cos… and coSec with sin. ~ $\sec$ and $\cosec$ are never between $-1$ and 1.
+= Where $\cos x=0$, $\sec x$ has an asymptote, and where $\cos x$ is 1 or $-1$, $\sec x$ turns. ~ Sketch $\cos x$ lightly first.
+= Turning everything into $\sin$ and $\cos$ always works, even if it is not the shortest way. ~ Try $30°$ in both sides.
+= Divide $\sin^2+\cos^2=1$ by $\cos^2$ to get $1+\tan^2=\sec^2$, and by $\sin^2$ to get $1+\cot^2=\cosec^2$. ~ You can rebuild them in ten seconds, so never guess the sign.
+= A sine takes the same value many times, so its inverse needs one agreed range. ~ $\arccos$ gives 0 to $\pi$; the other two give $-\frac{\pi}{2}$ to $\frac{\pi}{2}$.
+sec-val ~ Exact values from a triangle ~ Triangle with 8, 15, 17 ;; Read off $\cos$ and $\tan$ ;; Turn each over ~ $\cot=\frac{\cos}{\sin}$, not 1 over $\sin$.
+sec-graph ~ Transformed $\sec$ graph ~ Asymptotes where $\cos x=0$ ;; Turning points where $\cos x=\pm 1$: $4+3$ and $4-3$ ;; Range: two parts, $y\ge 7$ or $y\le 1$ ~ The gap in the middle is the point of the question.
+sec-eq ~ Solve a simple one ~ Turn it over: $\tan x=\frac{1}{2.7}$ ;; Solve as usual ;; Simplify with $\sin$ and $\cos$ ~ Turn over before using the calculator.
+sec-prv ~ Prove with double angles ~ $\sin 2\theta=2\sin\theta\cos\theta$ ;; $1+\cos 2\theta=2\cos^2\theta$ ;; Cancel ~ Pick the version of $\cos 2\theta$ that removes the 1.
+tr2-sec ~ Quadratic in $\tan$ ~ $\sec^2x=1+\tan^2x$ ;; Quadratic in $\tan x$ ;; Solve each ;; Add $180°$ for more ~ Both roots usually count, as $\tan$ can be anything.
+sec-cot ~ Quadratic in $\cot$ ~ $\cosec^2x=1+\cot^2x$ ;; Factorise ;; $\cot x=c$ means $\tan x=\frac{1}{c}$ ~ $x=0$ and $180°$ are not allowed.
+tr2-arc ~ Inverse functions ~ Ask: which angle in the range has this cosine? ;; Greatest value: at $x=-1$, where $\arccos=\pi$ ;; Undo to solve ~ $\arccos$ of a negative is between $\frac{\pi}{2}$ and $\pi$.
+# p2-7
+= $\sin(A+B)$ is not $\sin A+\sin B$. The true formula comes from two right-angled triangles stacked together. ~ Test with $30°+60°$.
+= Any angle that is a sum of ones you know can now be found exactly. ~ Compare with a decimal.
+= Put $B=A$ into the addition formulas and the double-angle ones drop out. ~ $\cos 2A$ has three forms; they must all agree.
+= A double-angle formula puts everything in terms of one angle, and then it is a quadratic or it factorises. ~ Put each answer back.
+= Adding a sine and a cosine of the same angle gives one shifted sine, with $R$ as the hypotenuse. ~ At $x=0$ both forms should give the same number.
+= Work from the harder side towards the easier one, using the formula that makes the angles match. ~ Try one angle in both sides before you start.
+= Tides, wheels and daylight go up and down regularly. $R$ is how far, and the number with $t$ sets how often. ~ Is the time within the day asked for?
+add-ex ~ Exact values by addition ~ $105°=60°+45°$ ;; Use the formula and exact values ;; Spot a formula backwards: $\cos A\cos B-\sin A\sin B=\cos(A+B)$ ~ For $\cos$, the sign in the middle swaps.
+tr2-add ~ From two triangles ~ Find the missing sine and cosine by Pythagoras ;; Signs from the quarter ;; Substitute in the formula ~ Leave as one fraction.
+add-tan ~ With tangents ~ $\tan(A+B)=\frac{\tan A+\tan B}{1-\tan A\tan B}$ ;; Angle between lines: $\tan(A-B)$ with the gradients ~ Same sign on top, opposite on the bottom.
+dbl-val ~ Exact double angles ~ Obtuse, so $\cos x$ is negative ;; $\cos 2x=1-2\sin^2x$ ;; $\sin 2x=2\sin x\cos x$ ;; Divide for $\tan$ ~ $\cos 2x$ does not need the sign of $\cos x$; $\sin 2x$ does.
+tr2-dbl ~ $\cos 2x$ with $\sin x$ ~ Use $1-2\sin^2x$ ;; Quadratic in $\sin x$ ;; Reject the impossible ;; Find all angles ~ Choose the form that matches the other term.
+dbl-eq ~ $\sin 2x$ with $\sin x$ ~ $2\sin x\cos x=\sqrt{3}\sin x$ ;; Bring over and factorise ;; Both factors ~ Dividing by $\sin x$ loses $0°$ and $180°$.
+tr2-R ~ Write as $R\sin(x+\alpha)$ ~ Expand and compare: $R\cos\alpha=1$, $R\sin\alpha=2$ ;; $R=\sqrt{1^2+2^2}$ ;; $\tan\alpha=\frac{2}{1}$ ;; Maximum is $R$, when the sine is 1 ~ Write both comparing lines. They show where $\tan\alpha$ comes from.
+rfm-max ~ Greatest value of a fraction ~ Find $R$ and $\alpha$ ;; The fraction is greatest when its bottom is least: replace by $+R$ ;; Find the angle where that happens ~ Bottom least means the bracket is greatest.
+tr2-proof ~ Prove a triple-angle identity ~ $\sin 3\theta=\sin(2\theta+\theta)$ ;; Addition formula ;; Double-angle formulas ;; Turn $\cos^2$ into $1-\sin^2$ ~ Do not skip the addition line.
+trg-mod ~ A tide model ~ Greatest: when $\sin=1$ ;; Put $D$ equal to the depth and solve for the angle ;; Divide by 30 for hours ;; Turn into a clock time ~ 0.5 of an hour is 30 minutes.
+# p2-8
+= $x$ and $y$ each depend on a third letter, often time. Removing it leaves the path without the timing. ~ Pick a $t$, find the point, and check it lies on your curve.
+= $\sin^2t+\cos^2t=1$ removes $t$ without ever finding it. ~ Is it a circle, or an ellipse when the numbers differ?
+= Each $t$ is one point, so a table of values draws the curve, in order. ~ Mark which way $t$ increases.
+= Points on the curve that are on the line satisfy both, so put $x(t)$ and $y(t)$ into the line. ~ Put your point into the line’s equation.
+= The parameter is usually time, so the pair of equations says where something is at each moment. ~ Try $t=0$.
+prm-dom ~ Cartesian equation with a domain ~ Make $t$ the subject of the easier one ;; Substitute ;; Domain: the values $x$ takes ;; Range: check the turning point as well as the ends ~ For $t^2$, the least value may be at $t=0$, inside the interval.
+prm-rec ~ With a reciprocal ~ $t=\frac{1}{x}-2$ ;; Substitute and simplify ;; Gradient: differentiate, or $\frac{dy}{dt}\div\frac{dx}{dt}$ ~ Use the $x$ value for that $t$ if you differentiate in $x$.
+prm-cart ~ Circle or ellipse ~ $\cos t=\frac{x+4}{5}$, $\sin t=\frac{y+3}{4}$ ;; Square and add ;; Put equal to 1 ~ It is a circle only if the two numbers are the same.
+prm-sk ~ Points on a sketch ~ Substitute $t$ ;; $y$-axis: $x=0$ gives $t$, then $y$ ;; $x$-axis: $y=0$ ~ $t^2=4$ gives two values of $t$ and two points.
+prm-int ~ Line meets a parametric curve ~ Substitute into the line ;; Quadratic in $t$ ;; Solve and find the points ~ Give coordinates, not values of $t$.
+prm-mod ~ Position in a model ~ $x=x_0+at$, $y=y_0+bt$ ;; Find $a$ and $b$ from the second point ;; Speed: $\sqrt{a^2+b^2}$ ;; Path: remove $t$ ~ A constant velocity means a straight path.
+# p2-9
+= In radians the steepness of $\sin x$ at each point is exactly the height of $\cos x$. That is the reason calculus uses radians. ~ At $x=0$, $\sin$ has gradient 1.
+= $e^x$ is its own gradient. Every other base is $e$ to a power: $a^x=e^{x\ln a}$, so $\ln a$ appears. ~ For $\ln$, multiplying inside by a number changes nothing.
+= If $u$ changes 3 times as fast as $x$, and $y$ 5 times as fast as $u$, then $y$ changes 15 times as fast as $x$: rates multiply. ~ Is there a factor from the inside?
+= Both parts are changing, so the change in a product has two parts: each one’s change times the other. ~ Your answer needs two terms before you simplify.
+= The quotient rule is the product rule for $u\times v^{-1}$, tidied up. ~ Check with the product rule.
+= They come from writing $\sec$, $\cosec$ and $\cot$ as reciprocals and using the chain or quotient rule. ~ The ones that begin with “co” have a minus sign.
+= $\frac{dy}{dx}=\frac{dy}{dt}\div\frac{dx}{dt}$, because both are changes over the same tiny time. ~ Check that you divided the right way up.
+= $y$ is a function of $x$ even when you cannot write it, so each $y$ brings a $\frac{dy}{dx}$ by the chain rule. ~ The point must be on the curve.
+= $\frac{d^2y}{dx^2}>0$ bends up (convex), $<0$ bends down (concave), and it changes at a point of inflection. ~ Check that the sign really changes.
+= Things linked by a formula change at linked rates, and the chain rule is the link. ~ Do the units multiply up correctly?
+df9-sin ~ Differentiate $\sin kx$ and $\cos kx$ ~ $\sin kx\to k\cos kx$ ;; $\cos kx\to -k\sin kx$ ;; Substitute in radians ~ Two minus signs make a plus.
+df2-first ~ First principles for $\sin$ or $\cos$ ~ $\frac{\cos(x+h)-\cos x}{h}$ ;; Expand with the addition formula ;; Group into $\cos x\times\frac{\cos h-1}{h}$ and $\sin x\times\frac{\sin h}{h}$ ;; Use the two limits ~ State the limits as $h\to 0$, in words.
+df2-ax ~ Differentiate $a^{kx}$ ~ $ka^{kx}\ln a$ ;; At the $y$-axis the power is 0, so it is 1 ~ Leave $\ln 6$ for an exact answer.
+df2-log ~ Differentiate $\ln f(x)$ ~ $\frac{f'(x)}{f(x)}$ ;; Substitute ;; Simplify logs first when you can: $\ln(2x^2)=\ln 2+2\ln x$ ~ $\ln 2$ is a constant and disappears.
+df2-chain ~ Chain rule ~ Power down, take 1 off, inside unchanged ;; Times the derivative of the inside ~ The inside bracket itself does not change.
+df2-prod ~ Product rule ~ Name $u$ and $v$ ;; Find $u'$ and $v'$ ;; $uv'+vu'$ ;; Simplify ~ $x^4\times\frac{1}{x}=x^3$.
+df2-mix ~ Product and chain together ~ Product rule, with the chain rule inside ;; Take out the lower power as a factor ;; Collect the other bracket ;; Stationary where either factor is 0 ~ Factorise; do not expand.
+df2-quot ~ Quotient rule ~ $\frac{vu'-uv'}{v^2}$ ;; Simplify the top ;; Stationary where the top is 0 ~ The order on top matters. Start with the bottom function.
+df9-trig ~ $\sec$, $\cosec$, $\cot$ ~ $\sec x\to\sec x\tan x$ ;; $\cosec x\to-\cosec x\cot x$ ;; $\cot x\to-\cosec^2x$ ;; Multiply by the inside’s derivative ~ Keep $5x$ in every function.
+prm-tan ~ Parametric tangent ~ Differentiate both by $t$ ;; Divide ;; Substitute for gradient and point ;; Line ~ Find $x$ and $y$ as well as the gradient.
+prm-trig ~ Trig parameters ~ Use $\cos 2t=1-2\sin^2t$ to remove $t$ ;; Domain from the values of $\sin t$ ;; Gradient by dividing ~ The curve is only part of the parabola.
+prm-nor ~ Parametric normal ~ Gradient of the tangent at $t$ ;; Negative reciprocal ;; Line through the point ~ Substitute the parametric forms to find where it meets again.
+df2-imp ~ Implicit differentiation ~ $y^2\to 2y\frac{dy}{dx}$ ;; $2xy$ needs the product rule ;; Collect $\frac{dy}{dx}$ and factorise ;; Substitute the point ~ The constant on the right becomes 0.
+df2-inv ~ $x$ in terms of $y$ ~ Find $\frac{dx}{dy}$ ;; Turn it over ;; Use $\sec^2y=1+\tan^2y$ to return to $x$ ~ Substitute the $y$ value, not $x$.
+df2-inflex ~ Stationary point and inflection ~ Product rule, factor $e^{-x}$ ;; $e^{-x}$ is never 0 ;; Differentiate again and solve $=0$ ~ Exact coordinates keep $e$.
+df2-cnv ~ Convex or concave ~ Differentiate twice ;; Convex: second derivative $\ge 0$ ;; Inflection where it is 0 and changes sign ~ A stationary point is not needed for an inflection.
+df2-rate ~ Balloon ~ $\frac{dV}{dt}$ is given ;; $\frac{dV}{dr}=4\pi r^2$ ;; $\frac{dr}{dt}=\frac{dV}{dt}\div\frac{dV}{dr}$ ;; Same again for the surface ~ Write the chain first, then fill in the numbers.
+df2-cone ~ Filling a cone ~ Use the shape to write $r$ in terms of $h$ ;; $V$ in terms of $h$ only ;; Differentiate and use the chain ~ Remove $r$ before you differentiate.
+# p2-10
+= A continuous curve cannot get from below the axis to above it without crossing. ~ Say “change of sign” and “continuous”.
+= Feeding an answer back in moves it closer when the curve $g$ is not steep near the root: $|g'|<1$. ~ Two steps in a row that agree to the accuracy asked.
+= Follow the tangent down to the axis: that is usually a much better guess than the last one. ~ Substitute your answer into $f$. It should be nearly 0.
+= Real models rarely solve neatly, so the numbers come from a numerical method and then go back into the context. ~ Units and a sensible size.
+num-root ~ Show there is a root ~ Work out $f$ at both ends ;; Opposite signs ;; $f$ is continuous, so there is a root between ;; For 1 decimal place, test $\alpha\pm 0.05$ ~ All three pieces are needed: values, sign change, continuous.
+num-fail ~ When methods fail ~ An asymptote changes sign without a root ;; Newton–Raphson fails where the gradient is 0 ;; Or two roots hide in one interval ~ Name the reason: “not continuous at $x=6$”.
+num-bnd ~ Prove the accuracy ~ One Newton–Raphson step ;; Take bounds half a unit either side ;; Show a change of sign ~ For 3 decimal places use $\pm 0.0005$.
+num-iter ~ Rearrange and iterate ~ Show the rearrangement step by step ;; Use the calculator’s ANS key ;; Write each to the accuracy asked ~ Carry the full value, and round only what you write.
+num-cob ~ Staircase or cobweb ~ Gradient of $g$ positive: staircase. Negative: cobweb ;; Size below 1: gets closer. Above 1: moves away ~ Look at the size and the sign separately.
+num-newton ~ Newton–Raphson ~ $f'(x)$ ;; $x_2=x_1-\frac{f(x_1)}{f'(x_1)}$ ;; Show the substitution ~ Write the fraction with numbers in before the answer.
+num-mod ~ In a model ~ Differentiate ;; Greatest where it is 0: solve, exactly if possible ;; Rearrange and iterate for the landing time ~ Answer in minutes or seconds as the model uses.
+# p2-11
+= Every derivative you know, read backwards, is an integral you know. ~ Differentiate it.
+= The chain rule multiplies by the inside’s number, so going backwards divides by it. ~ Differentiate and look for that number.
+= $\sin^2$ and $\cos^2$ cannot be integrated as they are, but double-angle formulas turn them into something that can. ~ Check at one angle that the identity holds.
+= If the top is a multiple of the derivative of something inside, it came from the chain rule. ~ Differentiate your guess and adjust the number in front.
+= A substitution changes the variable so that the integral is one you know. Everything changes: $x$, $dx$ and the limits. ~ No $x$ should be left.
+= Integration by parts is the product rule backwards. It swaps one integral for an easier one. ~ The new integral must be simpler. If not, swap $u$ and $v'$.
+= Each partial fraction integrates to a logarithm. ~ Combine the logs and compare decimals.
+= An area is a sum of thin strips; the integral is what that sum becomes as they get thinner. ~ Top curve minus bottom curve, so the answer is positive.
+= Trapezia follow a curve better than rectangles. If the curve bends up they are too big; if it bends down, too small. ~ Compare with the exact integral if you can.
+= Separating puts each variable with its own $d$, so each side can be integrated. ~ Differentiate your answer and put it into the equation.
+= “Proportional to” becomes $k\times$, and “rate of decrease” brings a minus sign. ~ What happens after a very long time? Is it sensible?
+int-std ~ Standard integrals ~ $e^x\to e^x$, $\frac{1}{x}\to\ln|x|$, $\cos x\to\sin x$, $\sin x\to-\cos x$, $\sec^2x\to\tan x$ ;; $+c$ ~ Integrals of $\sin$ bring the minus, not $\cos$.
+int-lin ~ Integrate $f(ax+b)$ ~ Integrate as if it were $x$ ;; Divide by $a$ ~ Only works when the inside is linear.
+in2-trig ~ Exact trig integral ~ $\cos^22x=\frac{1}{2}(1+\cos 4x)$ ;; Integrate ;; Exact limits in radians ~ The angle doubles: $2x$ becomes $4x$.
+int-tn2 ~ Choose the identity ~ $\cos^2A=\frac{1}{2}(1+\cos 2A)$ ;; $\sin^2A=\frac{1}{2}(1-\cos 2A)$ ;; $\tan^2A=\sec^2A-1$ ~ Do not write $\cos^2x\to\frac{1}{3}\cos^3x$.
+in2-rev ~ Top is nearly the derivative ~ Notice $\frac{d}{dx}(x^2+5)=2x$ ;; So it is $2\ln(x^2+5)+c$ ~ No modulus signs are needed when the inside is always positive.
+int-ln2 ~ Definite, giving a log ~ Reverse chain rule ;; Limits ;; Combine: $\ln a-\ln b=\ln\frac{a}{b}$ ~ Give an exact answer in its simplest form.
+in2-sub ~ By substitution ~ $\frac{du}{dx}$ ;; Replace $x$, $dx$ and both limits ;; Expand into powers of $u$ ;; Integrate ~ Change the limits and you never go back to $x$.
+in2-parts ~ By parts ~ $u=x$, $v'=\cos 5x$ ;; $uv-\int vu'\,dx$ ;; Integrate again ~ Choose $u$ to be the one that gets simpler when differentiated.
+in2-log ~ By parts with $\ln x$ ~ $u=\ln x$ this time ;; $v=\frac{x^5}{5}$ ;; The new integral is a simple power ;; Limits, with $\ln 1=0$ ~ You cannot take $v'=\ln x$, as you do not know its integral.
+int-ped ~ Definite by parts ~ $u=x$, $v'=e^{-x}$, so $v=-e^{-x}$ ;; Limits on both pieces ;; Exact answer in $e$ ~ $e^0=1$, not 0.
+in2-pf ~ Partial fractions, then integrate ~ Find $A$ and $B$ ;; Two logs ;; Limits ;; Combine into $\ln k$ ~ $A\ln$ becomes a power before you combine.
+in2-btw ~ Between two curves ~ Equal for the limits ;; Top − bottom, simplified first ;; Integrate ~ Simplify into one quadratic. It halves the work.
+prm-area ~ Parametric area ~ $\int y\frac{dx}{dt}\,dt$ ;; Limits in $t$ ;; Expand and integrate ~ Do not forget the $\frac{dx}{dt}$.
+in2-sum ~ Limit of a sum ~ Recognise $\lim\sum f(x)\delta x=\int f(x)\,dx$ ;; Read off the limits ;; Integrate ~ Write down the integral; that is the first mark.
+int-prm ~ Area of an ellipse ~ $\int y\frac{dx}{dt}\,dt$ with limits swapped to match $x$ ;; $\sin^2t$ identity ;; Four quarters ~ As $x$ goes up, $t$ goes down. Mind the order.
+num-trap ~ Trapezium rule ~ $h$ is the strip width ;; $\frac{h}{2}\left(\text{ends}+2\times\text{the rest}\right)$ ;; Over or under: from how it bends ~ 5 values make 4 strips.
+deq-sep ~ Separate and solve ~ $\frac{1}{y}\,dy=4x\,dx$ ;; Integrate both, one $+c$ ;; Use the condition ;; Make $y$ the subject ~ $e^{x^2+c}=Ae^{x^2}$, not $e^{x^2}+A$.
+deq-sq ~ Giving $y^2$ ~ $y\,dy=(8x+3)\,dx$ ;; Integrate ;; Find $c$ ;; Double ~ Find $c$ before you square root.
+deq-cool ~ Cooling ~ $\frac{d\theta}{dt}=-k(\theta-22)$ ;; $\ln(\theta-22)=-kt+c$ ;; Use both readings ;; Solve for the time ~ The minus sign must be explained: the temperature falls.
+deq-tank ~ Draining tank ~ $h^{-\frac{1}{2}}\,dh=-k\,dt$ ;; $2\sqrt{h}=-kt+c$ ;; Two conditions ;; Empty when $h=0$ ~ Work with $\sqrt{h}$ until the end.
+deq-log ~ Limited growth ~ Separate, using the partial fractions ;; $\ln\frac{P}{12-P}$ ;; Use the start ;; Rearrange for $P$ ;; Long-term value ~ As $t\to\infty$, $P\to 12$: say thousand birds.
+deq-mix ~ In and out ~ $\frac{dV}{50-0.25V}=dt$ ;; The integral has a factor of $-4$ ;; Use $V=0$ at the start ;; Limit: when $\frac{dV}{dt}=0$ ~ The limit can be found without solving.
+# p2-12
+= A third axis adds one more square under the root. It is Pythagoras twice. ~ Order does not matter, as the differences are squared.
+= The angle with an axis uses that part over the magnitude. For the angle in a triangle, use the cosine rule with its three sides. ~ An angle between vectors is measured where both start.
+= The rules are the same as in two dimensions: routes, multiples and equal vectors. ~ Check all three parts, not just one.
+= $\mathbf{F}=m\mathbf{a}$ works for all three parts at once. ~ The acceleration is a multiple of the resultant.
+ve3-dist ~ Distance in 3D ~ Subtract each part ;; Square, add, root ;; Exact surd ~ $0-(-3)=3$.
+ve3-k ~ Unknown coordinate ~ Square both sides ;; Solve for $(k+3)^2$ ;; Two answers ~ Use $\pm$ when you take the root.
+ve3-unit ~ Magnitude and direction ~ $|\mathbf{a}|$ ;; Unit vector × length wanted ;; $\cos\theta_x=\frac{a_x}{|\mathbf{a}|}$ ~ Keep the sign of the part for the angle.
+ve3-ang ~ Angle in a triangle ~ Find the three side vectors and lengths ;; Cosine rule ;; Area: $\frac{1}{2}ab\sin C$ ~ Angle $BAC$ is at $A$, so it is opposite $BC$.
+ve3-para ~ Parallelogram ~ $\overrightarrow{AD}=\overrightarrow{BC}$, so $\mathbf{d}=\mathbf{a}+\mathbf{c}-\mathbf{b}$ ;; Parallel: one multiplier for all parts ~ Go round the letters in order, so $AD$ matches $BC$.
+ve3-div ~ Divide a line ~ $\mathbf{p}=\mathbf{a}+\frac{1}{4}(\mathbf{b}-\mathbf{a})$ ;; Magnitude for $OP$ ~ $1:3$ is a quarter of the way.
+ve3-mech ~ Forces in 3D ~ Add ;; Divide by the mass ;; From rest: $\mathbf{v}=\mathbf{a}t$, $\mathbf{s}=\frac{1}{2}\mathbf{a}t^2$ ;; Speed is the magnitude ~ Leave as a vector until the last step.
+# s2-1
+= Logs turn a curve into a line, so the line’s tools can be used and then undone. ~ Put one $x$ through both forms.
+= $r$ measures how close points are to a straight line, from $-1$ to 1. It does not measure steepness. ~ The sign of $r$ is the sign of the gradient.
+= Even unrelated data gives a small $r$ by luck. The critical value says how big it must be before luck is a poor explanation. ~ Compare sizes: $|r|$ with the critical value.
+reg-log ~ Undo a power model ~ $\log y=\log k+n\log x$ ;; $n$ is the gradient ;; $k=10^{\text{intercept}}$ ;; Substitute to predict ~ Do not leave $\log k$ as your $k$.
+reg-exp ~ Undo an exponential model ~ $\log y=\log a+x\log b$ ;; $a=10^{\text{intercept}}$, $b=10^{\text{gradient}}$ ;; $b$ is the multiplier each hour ~ Interpret: $b=1.38$ is a rise of 38% each hour.
+reg-pmcc ~ Test for correlation ~ State $H_0:\rho=0$ and $H_1$ ;; Critical value from the table: tails and $n$ ;; Compare $|r|$ ;; Conclude in context ~ Use $\rho$, the population’s value, not $r$, in the hypotheses.
+reg-line ~ Line and test together ~ Interpret the gradient in context ;; Predict inside the range ;; Test $r$ against the critical value ~ A strong $r$ makes a prediction more reliable, not certain.
+reg-neg ~ Negative correlation ~ $H_1:\rho<0$ ;; Critical value is $-0.3783$ ;; $-0.328$ is not beyond it, so do not reject ~ “Insufficient evidence” is not proof of no correlation.
+# s2-2
+= $\cap$ is “and”, $\cup$ is “or”, and $'$ is “not”. Shade the region if you are unsure. ~ Count the region you shaded.
+= Being told something shrinks the world: divide by the size of the group you now know you are in. ~ The bottom of the fraction should be the “given” group.
+= $P(A|B)$ is the share of $B$ that is also in $A$. ~ It must be between 0 and 1.
+= Rearranging $P(A|B)=\frac{P(A\cap B)}{P(B)}$ links “given” to “and”. ~ If they are independent, being given one changes nothing.
+= The second branches are already conditional. Working backwards needs the formula. ~ The two answers for “given positive” should add to 1.
+cpr-set ~ Set notation ~ Translate each symbol ;; Shade ;; Add the regions over the total ~ $A\cap B'$ is in $A$ only.
+cpr-table ~ Two-way table ~ Find the “given” row or column total ;; That is the bottom of the fraction ;; The top is the cell in both ~ “Given sport”: divide by the sport total, not by everyone.
+cpr-ind ~ Are they independent? ~ Find $P(A)$ and $P(A|B)$ ;; Equal means independent ;; Say it in context ~ Show both numbers.
+cpr-venn ~ Conditional from a Venn diagram ~ $P(A\cap B)=P(A|B)\times P(B)$ ;; Fill in the diagram ;; $P(B|A')$: the part of $B$ outside $A$, over $P(A')$ ~ $P(A')=1-P(A)$.
+cpr-form ~ Use the formulas ~ $P(A\cap B)=P(B|A)P(A)$ ;; $P(A\cup B)$ by the addition rule ;; Turn round for $P(A|B)$ ;; Test ~ $P(A|B)$ and $P(B|A)$ are different things.
+cpr-tree ~ Which machine made it? ~ Multiply along each branch ;; Add for the total faulty ;; Given faulty: that branch ÷ the total ~ Always find the total first.
+cpr-tst ~ A medical test ~ True positives and false positives ;; Add for all positives ;; True ÷ all ~ The answer is often surprisingly low because the condition is rare. Say so.
+# s2-3
+= Many small independent effects add up to a bell shape. It is symmetrical, so the mean, median and mode are the same. ~ 68%, 95% and 99.7% are within 1, 2 and 3 standard deviations.
+= Probability is area under the curve, and the whole area is 1. ~ Sketch and shade: is it more or less than half?
+= The inverse goes from an area on the left back to the value. ~ Put your value back in to recover the probability.
+= $z$ counts standard deviations from the mean, so every normal distribution becomes the same one. ~ Above the mean gives a positive $z$.
+= Each percentage gives one equation, $x=\mu+z\sigma$. Two unknowns need two. ~ The mean should be between the two values, or on the sensible side.
+= When $n$ is large and $p$ near a half, the binomial’s bars nearly make a bell. ~ Check $np$ and $n(1-p)$ are both above 5.
+= Averages vary less than single values: $n$ of them divide the variance by $n$. ~ The standard deviation of the mean is much smaller than $\sigma$.
+nor-shape ~ Mean, spread and shape ~ The second number is the variance: take its root ;; 68–95–99.7 ;; Points of inflection at $\mu\pm\sigma$ ~ $N(74,\,25)$ has $\sigma=5$.
+nor-core ~ One probability ~ Normal CD with a very low lower limit ;; Four decimal places ~ Enter $\sigma$, not $\sigma^2$.
+nor-prob ~ Probabilities, then a cut-off ~ Below, between ;; Top 10%: inverse normal with 0.9 on the left ;; Then a binomial if several are chosen ~ $P(X<x)$ and $P(X\le x)$ are the same here.
+nor-bin ~ Normal, then binomial ~ Probability for one ;; Use it as $p$ in $B(n,\,p)$ ;; At least: 1 − at most ~ State the second distribution clearly.
+nor-inv ~ Find the value ~ Left area: use as given ;; Right area: 1 − it ;; Middle: add on what is to the left ~ Sketch it every time.
+nor-mid ~ Middle percentage ~ 80% in the middle leaves 10% at each end ;; Inverse normal with 0.1 and 0.9 ~ The two answers are the same distance from the mean.
+nor-z ~ Standardise ~ $z=\frac{x-\mu}{\sigma}$ ;; $P(Z<a)$ is written $\Phi(a)$ ;; Use symmetry ~ Show the fraction with numbers.
+nor-unk ~ Find $\sigma$ or $\mu$ ~ $z$ from the inverse of the standard normal ;; $\frac{x-\mu}{\sigma}=z$ ;; Solve ~ Use at least 4 decimal places of $z$.
+nor-two ~ Find both ~ Two $z$ values, one negative ;; Two equations $x=\mu+z\sigma$ ;; Subtract to find $\sigma$ ~ “15% more than” has area 0.85 on the left.
+nor-approx ~ Approximate a binomial ~ Reasons: $n$ is large and $p$ is close to 0.5 ;; $\mu=np$, $\sigma^2=np(1-p)$ ;; Continuity correction: $X\ge 140$ becomes 139.5 ~ Go half a unit outwards to include the value.
+nor-test ~ Test a mean ~ Hypotheses about $\mu$ ;; $\bar{X}\sim N\left(\mu,\,\frac{\sigma^2}{n}\right)$ ;; Probability or $z$ ;; Compare, conclude in context ~ Divide by $\sqrt{n}$ for the standard deviation.
+nor-crt ~ Critical region for a mean ~ Variance of the mean $\frac{\sigma^2}{n}$ ;; Inverse normal at the level ;; Compare the sample mean ~ Write the region with $\bar{X}$.
+# s2-4
+= A force turns more the further away it acts. Only the distance at right angles counts. ~ Is it clockwise or anticlockwise?
+= Turning effects add, with opposite directions having opposite signs. ~ Decide which way is positive and stay with it.
+= Nothing moves, so the upward forces equal the downward ones, and the turning effects balance about any point you like. ~ Take moments about another point as a check.
+= A non-uniform rod still balances at one point. Treat its whole weight as acting there. ~ The point must be on the rod.
+= Just before it tips, the far support carries nothing. ~ The heavier side is the one it tips towards.
+mom-one ~ One moment ~ Force × perpendicular distance ;; At an angle: use $d\sin\theta$ ;; State the direction ~ Units are N m.
+mom-res ~ Total moment ~ Distance of each force from $P$ ;; Clockwise and anticlockwise totals ;; Subtract, and give the direction ~ Measure from $P$, not from $A$.
+mom-beam ~ Beam on two supports ~ Weight at the middle ;; Moments about one support removes its force ;; Then vertical forces ~ Distances from that support, not from the end.
+mom-eq ~ Beam held by two ropes ~ Moments about $A$ gives the tension at $B$ ;; Vertical gives $A$ ;; For equal tensions, the total centre is in the middle ~ Multiply masses by $g$.
+mom-non ~ Find the centre of mass ~ Call the distance $x$ ;; Moments about $A$: weight × $x$ = reaction × length ~ The weight is already in newtons here.
+mom-cen ~ Centre of mass, then a change ~ Moments for $x$ ;; Add the new weight ;; Moments again for the new reaction ~ Draw the second situation again.
+mom-tilt ~ On the point of tilting ~ Reaction at the far support is 0 ;; Moments about the support it tips over ;; Solve ~ Write “on the point of tilting, so $R_C=0$”.
+# s2-5
+= A slanting force does two jobs at once. The part along a direction is $F\cos$ of the angle to that direction. ~ The components, squared and added, give $F^2$.
+= Turn your axes to fit the slope. Then only the weight needs splitting: $mg\sin\theta$ down it and $mg\cos\theta$ into it. ~ On flat ground $\theta=0$ should give all of the weight into the surface.
+= Friction gives just as much as is needed to stop sliding, up to a limit of $\mu R$. ~ Has $R$ changed because of a slanting pull?
+res-comp ~ Components and resultant ~ Horizontal: $48\cos 44°$ − 17 ;; Vertical: $48\sin 44°$ ;; Pythagoras and $\tan$ ~ Label the angle: is it to the horizontal?
+fri-res ~ Two forces at an angle ~ Resolve along one of them, or use the cosine rule with $180°-55°$ ;; Then the direction ~ The angle in the triangle is not the angle between the forces.
+inc-smooth ~ Smooth slope ~ Into the slope: $R=mg\cos 30°$ ;; Down it: $mg\sin 30°=ma$ ;; Then constant acceleration ~ The mass cancels in the acceleration.
+fri-push ~ Rope at an angle, rough ground ~ Vertical: $R=mg-T\sin 25°$ ;; Horizontal: $T\cos 25°=\mu R$ ;; Substitute and solve for $T$ ~ $R$ is not $mg$ when the rope pulls up.
+fri-mu ~ Find $\mu$ ~ Vertical for $R$ ;; Horizontal for friction ;; $\mu=\frac{F}{R}$ ~ This works only when it is about to move or moving.
+# s2-6
+= Nothing pushes sideways, so horizontal speed never changes. Gravity only changes the vertical. The time joins the two. ~ Two columns: horizontal and vertical.
+= Split the starting velocity with $\cos$ for across and $\sin$ for up. ~ Pythagoras should give the speed back.
+= Up and down is ordinary motion under gravity with $u=U\sin\alpha$. ~ At the top only the vertical velocity is 0.
+= Removing $t$ gives the path as an equation: always a parabola. ~ $x=0$ should give $y=0$.
+prj-horiz ~ Thrown horizontally ~ Vertical: $u=0$, $s=46$, $a=9.8$ for $t$ ;; Horizontal: speed × time ;; Speed at the end: both components ~ The first vertical velocity is 0, not 21.
+prj-comp ~ Components ~ Across: $37\cos 44°$ ;; Up: $37\sin 44°$ ;; Use the up part for heights and times ~ Do not use 37 in a vertical formula.
+prj-angle ~ From above the ground ~ $\tan\alpha=\frac{3}{4}$: 3, 4, 5 triangle ;; $s=-6$ vertically ;; Solve for $t$ ;; Distance across ~ Use exact $\sin$ and $\cos$.
+prj-max ~ Greatest height ~ $v=0$ vertically ;; $v^2=u^2+2as$ ~ Add the starting height if it is not from the ground.
+prj-abv ~ Time above a height ~ Put $s$ equal to the height ;; Two times ;; Subtract ~ Speed at a time needs both components.
+prj-eqn ~ Equation of the path ~ $t=\frac{x}{U\cos\alpha}$ ;; Substitute in $y=Ut\sin\alpha-\frac{1}{2}gt^2$ ;; Use it for the range or to clear a wall ~ In a “show that”, keep the algebra clear with $\frac{1}{\cos^2\alpha}=1+\tan^2\alpha$.
+# s2-7
+= A particle at rest has no resultant in any direction, so any two directions give two equations. ~ The forces should make a closed triangle.
+= On a slope, resolve along and into it. If the force is horizontal it needs splitting too. ~ The force up the slope should balance $mg\sin\theta$.
+= Friction can point either way. It opposes the way the particle would slide. ~ There is a least and a greatest force: work out both.
+= A ladder needs three facts: up, across, and moments. ~ Moments about the foot removes two forces at once.
+= Moving means friction is at its limit, $\mu R$, and against the motion. ~ Going up, friction and gravity both pull down the slope.
+= Two particles, one acceleration, one tension; one of them is on a slope. ~ Which way does it move? The friction points the other way.
+fri-eq ~ Hanging from two strings ~ Horizontal parts are equal ;; Vertical parts add to the weight ;; Solve ~ Or use a triangle of forces with the sine rule.
+sta-mod ~ Held on a smooth slope ~ Along: $T=mg\sin\theta$ ;; Into: $R=mg\cos\theta$ ;; Cut the rope: $a=g\sin\theta$ ~ State the assumption, such as no air resistance.
+sta-hor ~ Horizontal push on a slope ~ Along the slope: $P\cos\theta=mg\sin\theta$ ;; Into it: $R=mg\cos\theta+P\sin\theta$ ~ The push increases $R$.
+sta-fric ~ Range of $P$ on a rough slope ~ Least $P$: about to slip down, friction up ;; Greatest: about to slip up, friction down ;; $F=\mu R$ in both ~ Two diagrams, one for each.
+mom-ladder ~ Ladder against a wall ~ Smooth wall: only a horizontal push ;; Vertical: $R$ = weights ;; Moments about the foot for the wall’s push ;; Friction equals that push ;; $\mu\ge\frac{F}{R}$ ~ Heights use $\sin$ and distances along the ground use $\cos$.
+fri-slope ~ Sliding down ~ $R=mg\cos\alpha$ ;; $mg\sin\alpha-\mu R=ma$ ;; Constant acceleration ~ The mass cancels, but show it.
+fri-up ~ Sent up a slope ~ Both $mg\sin\alpha$ and friction slow it ;; $v=0$ at the top ;; To see if it slides back, compare $mg\sin\alpha$ with $\mu R$ ~ Coming down, friction changes direction, so $a$ changes.
+fri-pull ~ Slope and pulley ~ One equation along the slope with friction ;; One for the hanging one ;; Add for $a$ ;; Then $T$ ~ Check which way it would move first.
+con-cut ~ When one hits the floor ~ First stage: find $a$ and the speed at the floor ;; Then the string is slack: the other moves under gravity ;; Extra height with $v=0$ ~ In the second stage $a=-g$, not the old value.
+# s2-8
+= The constant acceleration formulas work for vectors, except $v^2=u^2+2as$, because you cannot square a vector that way. ~ Each part should satisfy the formula on its own.
+= A projectile is just constant acceleration $-9.8\mathbf{j}$. ~ The $\mathbf{i}$ part of velocity never changes.
+= Same as before, but now with $\sin$, $\cos$ and $e$. ~ Calculator in radians.
+= Differentiate each part separately: they do not affect each other. ~ Speed is the magnitude of velocity.
+= Integrate each part, and remember the constant is a vector. ~ Put $t=0$ in.
+kn2-suvat ~ Vector formulas ~ $\mathbf{v}=\mathbf{u}+\mathbf{a}t$ ;; $\mathbf{r}=\mathbf{r}_0+\mathbf{u}t+\frac{1}{2}\mathbf{a}t^2$ ;; Speed and bearing from the parts ~ Add the starting position.
+kn2-mee ~ Two ships ~ Position of each: start + $t\times$ velocity ;; Subtract ;; Collide only if both parts are 0 at the same $t$ ;; Closest: least distance squared ~ The same place at different times is not a collision.
+kn2-dir ~ Moving in a given direction ~ Find $\mathbf{v}$ at time $t$ ;; Parallel to $\mathbf{i}$: the $\mathbf{j}$ part is 0 ;; North-east: parts equal and positive ~ Check the other part has the right sign.
+kn2-prj ~ Projectile with vectors ~ $\mathbf{r}=13\mathbf{j}+\mathbf{u}t-4.9t^2\mathbf{j}$ ;; Lands when the $\mathbf{j}$ part is 0 ;; Speed from both parts ~ Greatest height: the $\mathbf{j}$ part of $\mathbf{v}$ is 0.
+kn2-var ~ Trig or exponential velocity ~ Greatest: when $\sin=1$ ;; Differentiate for acceleration ;; Integrate for displacement, with $c$ ~ $-\frac{5}{3}\cos 0$ is not 0, so $c$ matters.
+kn2-calc ~ Differentiate a position vector ~ Each part for $\mathbf{v}$, again for $\mathbf{a}$ ;; Parallel to $\mathbf{i}$: $\mathbf{j}$ part 0 ;; Force: $m\mathbf{a}$ ~ $\dot{\mathbf{r}}$ means velocity.
+kn2-int ~ Integrate a vector ~ Each part, with a vector constant ;; Use the velocity at $t=0$ ;; Again for position ~ Work out each constant before the next step.

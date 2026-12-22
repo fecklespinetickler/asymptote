@@ -70,7 +70,7 @@ fn grades() {
 fn mocks_and_feedback() {
     let mut r = Rng::new(5); let mut views = 0;
     for i in 0..24 {
-        let mut a = App::new(J::Null); a.s.set("course", if i % 2 == 0 { "A2" } else { "AS" }); for c in CHAPTERS { let m = r.next(); a.rec_mut(c.id).set("m", m); } let diff = LEVELS[i % 3].0; let kind = ["full", "as", "weak", "pick"][i / 2 % 4];
+        let mut a = App::new(J::Null); a.s.set("course", if i % 2 == 0 { "A2" } else { "AS" }); for c in CHAPTERS { let m = r.next(); a.rec_mut(c.id).set("m", m); } let diff = LEVELS[i % 6].0; let kind = ["full", "as", "weak", "pick"][i / 2 % 4];
         let weak = a.weak_chapters(); let made = a.create(&obj! { "kind" => kind, "diff" => diff, "strict" => i % 5 == 0, "size" => "half", "paper" => if i % 4 == 0 { "all" } else { "p1" }, "topics" => weak }).unwrap(); clean(&go(&mut a, "mocks", J::Null));
         for id in &made {
             let on = |x: J| { let mut x = x; x.set("id", id.as_str()); x }; clean(&go(&mut a, "cover", on(obj! {}))); go(&mut a, "begin", on(obj! {})); let p = go(&mut a, "paper", on(obj! {})); clean(&p);
@@ -81,6 +81,13 @@ fn mocks_and_feedback() {
         }
         clean(&go(&mut a, "progress", J::Null)); clean(&a.shell()); let back = J::parse(&a.s.text()).unwrap(); assert_eq!(back, a.s, "save and load");
     } println!("{views} feedback views"); let _ = feedback::FOCUS;
+}
+/// The hardest and the gentlest difficulties: what they set, and what they give.
+#[test]
+fn difficulties() {
+    let sit = |diff: &str, right: bool| { let mut a = App::new(J::Null); let id = a.create(&obj! { "kind" => "full", "diff" => diff, "paper" => "p1" }).unwrap()[0].clone(); a.begin(&id); let x = a.exam(&id).clone(); if right { for (q, r) in x.get("qs").arr().iter().enumerate() { for (j, p) in view::get(r.get("tpl").s(), r.get("seed").n()).parts.iter().enumerate() { a.put(&id, q, "ans", j, &J::from(p.a.canon())); } } } a.submit(&id, false); a.finish(&id); (x, a) };
+    let (x, a) = sit("baby", true); assert_eq!((x.get("marks").n(), x.get("mins").n()), (25.0, 30.0)); assert!(x.get("qs").arr().iter().all(|r| bank::find(r.get("tpl").s()).unwrap().1 <= 2)); assert!(a.stat("babyM") == 1.0 && a.stat("gradeA") == 0.0);
+    for (d, hardest) in [("death", 4), ("hades", 5)] { let (x, a) = sit(d, false); assert_eq!(x.get("marks").n(), 100.0); let top = x.get("qs").arr().iter().filter(|r| bank::find(r.get("tpl").s()).unwrap().1 == hardest).count(); assert!(top * 2 >= x.get("qs").arr().len(), "{d}: {top} of {}", x.get("qs").arr().len()); assert_eq!((a.stat(&format!("{d}Go")), a.stat(&format!("{d}M")), a.s.get("best").get(d).n()), (1.0, 1.0, 0.0)); let (_, mut a) = sit(d, true); a.prizes(false); assert!(a.s.get("best").get(d).n() > 0.0 && a.earned("hd1") == (d == "hades"), "{d}"); }
 }
 /// A whole student journey: baseline, every chapter's page, practice, challenge, unlocks and modes.
 #[test]
@@ -94,7 +101,7 @@ fn journey() {
         let before = a.stars(c.id); go(&mut a, "challenge", obj! { "id" => c.id }); let p = go(&mut a, "paper", obj! { "id" => "challenge" }); clean(&p); for (i, q) in p.get("qs").arr().iter().enumerate() { let src = view::get(q.get("tpl").s(), q.get("seed").n()); for (j, p) in src.parts.iter().enumerate() { go(&mut a, "put", obj! { "id" => "challenge", "q" => i, "p" => j, "k" => "ans", "v" => p.a.canon() }); } }
         let d = go(&mut a, "challengeEnd", J::Null); clean(&d); assert_eq!((before, d.get("stars").n(), a.stars(c.id)), (0.0, 3.0, 3.0), "{}", c.id); assert!(d.get("first").b());
     }
-    assert!(CHAPTERS.iter().all(|c| a.status(c) == "done")); let w = go(&mut a, "rewards", J::Null); for k in ["themes", "titles", "curves", "modes"] { assert!(w.get(k).arr().iter().all(|x| x.get("own").b())); } clean(&w); assert_eq!(a.streak(), 1.0); go(&mut a, "set", obj! { "k" => "theme", "v" => "aurora" });
+    assert!(CHAPTERS.iter().all(|c| a.status(c) == "done")); let w = go(&mut a, "rewards", J::Null); for k in ["themes", "titles", "curves", "modes"] { assert!(w.get(k).arr().iter().filter(|x| !x.get("ch").s().is_empty()).all(|x| x.get("own").b())); } clean(&w); assert_eq!(a.streak(), 1.0); go(&mut a, "set", obj! { "k" => "theme", "v" => "aurora" });
     a.add_err(types_for(ch("p1-1"), 0)[0].0); for m in MODES { clean(&go(&mut a, "play", J::Null)); let mut v = go(&mut a, "mode", obj! { "k" => m.0 }); for i in 0..14 { if v.is_null() { break; } clean(&v); let q = v.get("q"); let src = view::get(q.get("tpl").s(), q.get("seed").n()); let ans: Vec<String> = src.parts.iter().map(|p| if i % 4 == 3 { "17".into() } else { p.a.canon() }).collect(); v = go(&mut a, "check", obj! { "ans" => ans.clone(), "wk" => "", "ink" => "" }); if !v.is_null() && v.get("sol").is_null() && m.0 != "sprint" { v = go(&mut a, "check", obj! { "ans" => ans, "wk" => "", "ink" => "" }); } if !v.get("sol").is_null() { v = go(&mut a, "quizNext", J::Null); } } let e = go(&mut a, "quizEnd", J::Null); clean(&e); println!("{}: {}", m.0, e.get("line").s()); }
 }
 #[test]
