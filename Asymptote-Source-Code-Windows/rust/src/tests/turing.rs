@@ -46,3 +46,25 @@ fn discord() {
     let x = activity(&obj! { "details" => "Mock", "state" => "Question 2 of 9", "pic" => "hades", "me" => "Level 8", "end" => 1700000009000.5 }, 1700000000000.0); assert_eq!(x.get("timestamps").text(), "{\"end\":1700000009000}"); assert!(x.get("assets").get("large_image").s().ends_with("/app/rpc/hades.png")); assert_eq!(x.get("state").s(), "Question 2 of 9");
     let mut p = pipe(vec![frame(1, &J::Null)]); tell(&mut p, None, 2.0).unwrap(); assert!(sent(&p)[0].1.get("args").get("activity").is_null()); assert!(greet(&mut pipe(vec![frame(2, &J::Null)]), "1").is_err()); assert!(greet(&mut pipe(vec![]), "1").is_err());
 }
+
+/// The account's shared copy, passed between the two apps the way the screens do it.
+#[test]
+fn one_account_two_apps() {
+    let new = || App::new(J::Obj(vec![])); let (mut a, mut c, mut there) = (new(), new(), J::Null);
+    fn sync(x: &mut App, there: &mut J) -> Vec<String> { let r = go(x, "shared", obj! { "there" => there.clone() }); if !r.get("put").is_null() { *there = r.get("put").clone(); let again = go(x, "shared", obj! { "there" => there.clone() }); assert!(again.get("put").is_null(), "settled"); } r.get("changed").arr().iter().map(|k| k.s().to_string()).collect() }
+    let set = |x: &mut App, k: &str, v: J| { go(x, "set", obj! { "k" => k, "v" => v }); }; let soc = |x: &mut App, k: &str, v: J| { go(x, "soc", obj! { "k" => k, "v" => v }); };
+    let same = |a: &App, c: &App| { for k in ["name", "pfp"] { assert_eq!(a.s.get(k), c.s.get(k), "{k}"); } for k in ["on", "code", "mute", "nick"] { assert_eq!(a.shell().get("soc").get(k), c.shell().get("soc").get(k), "{k}"); } };
+    // Asymptote is set up, Cartesian is new. A picture only Asymptote has unlocked goes across too
+    set(&mut a, "name", "Ada".into()); a.s.set("pfp", obj! { "k" => "set", "id" => "dragon" }); soc(&mut a, "code", "AAAA2222".into()); soc(&mut a, "on", true.into()); soc(&mut a, "read", obj! { "id" => "u1_u2", "at" => 50.0 }); a.s.set("xp", 900.0);
+    assert!(sync(&mut a, &mut there).is_empty()); assert!(!c.pfp_open("dragon")); assert_eq!(sync(&mut c, &mut there), ["name", "pfp", "code", "on"]); same(&a, &c); assert!(a.s.get("xp").n() >= 900.0 && c.s.get("xp").n() < 200.0, "XP stays apart"); assert_eq!(c.shell().get("soc").get("read").get("u1_u2").n(), 50.0);
+    let rev = c.dirty; assert!(sync(&mut c, &mut there).is_empty() && sync(&mut a, &mut there).is_empty()); assert_eq!(rev, c.dirty);
+    // a change in either app reaches the other, and clearing something counts as a change
+    set(&mut c, "name", "Grace".into()); set(&mut a, "pfp", obj! { "k" => "set", "id" => "cat" }); sync(&mut c, &mut there); assert_eq!(sync(&mut a, &mut there), ["name"]); assert_eq!(sync(&mut c, &mut there), ["pfp"]); same(&a, &c);
+    soc(&mut a, "code", "".into()); soc(&mut a, "on", false.into()); sync(&mut a, &mut there); assert_eq!(sync(&mut c, &mut there), ["code", "on"]); same(&a, &c);
+    // if a send fails, the change is still waiting; both changed at once, the last to arrive wins and they still agree
+    set(&mut a, "name", "Emmy".into()); let _lost = go(&mut a, "shared", obj! { "there" => there.clone() }); assert_eq!(go(&mut a, "shared", obj! { "there" => there.clone() }).get("put").get("name").s(), "Emmy"); set(&mut c, "name", "Mary".into()); sync(&mut a, &mut there); sync(&mut c, &mut there); sync(&mut a, &mut there); same(&a, &c); assert_eq!(a.s.get("name").s(), "Mary");
+    // both had friends on before they shared: one code is left. Erasing one app's progress brings the profile back
+    let (mut x, mut y, mut t) = (new(), new(), J::Null); for (z, code) in [(&mut x, "BBBB3333"), (&mut y, "CCCC4444")] { soc(z, "code", code.into()); soc(z, "on", true.into()); } sync(&mut x, &mut t); assert_eq!(sync(&mut y, &mut t), ["code"]); same(&x, &y); go(&mut y, "reset", J::Null); sync(&mut y, &mut t); same(&x, &y);
+    // nothing odd gets in, and a picture this version does not know is left for the app that does
+    let odd = obj! { "name" => "N\u{7}ew", "pfp" => "{\"k\":\"set\",\"id\":\"future\"}", "nick" => "", "code" => "../x", "on" => true, "mute" => false, "read" => obj! { "a/b" => 5.0, "ok_1" => 7.0 } }; let mut z = new(); let r = go(&mut z, "shared", obj! { "there" => odd }); assert_eq!(z.s.get("name").s(), "New"); assert!(z.s.get("pfp").is_null() && z.shell().get("soc").get("code").s().is_empty()); assert_eq!(z.shell().get("soc").get("read").members().len(), 1); assert!(r.get("put").get("pfp").s().contains("future"));
+}
